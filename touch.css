@@ -1,0 +1,520 @@
+/*
+ * Phones and tablets. Everything is under html.touch, which src/app/touch.js sets with the first touch, so the page with
+ * a keyboard and mouse stays as it is. Left thumb: the stick. Right thumb: buttons. Top left: map, status. Top right: bars.
+ */
+html.touch {
+  --l: max(12px, env(safe-area-inset-left));
+  --r: max(12px, env(safe-area-inset-right));
+  --t: max(10px, env(safe-area-inset-top));
+  --b: max(14px, env(safe-area-inset-bottom));
+  overscroll-behavior: none;
+  touch-action: manipulation;
+  -webkit-text-size-adjust: 100%;
+  -webkit-tap-highlight-color: transparent;
+}
+.touch body {
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  overscroll-behavior: none;
+}
+html:not(.touch) #touch,
+.touch #keys,
+.touch #hud kbd,
+.touch .opts kbd {
+  display: none;
+}
+.touch #view {
+  touch-action: none;
+}
+.touch button:hover {
+  filter: none;
+}
+.touch button:active {
+  filter: brightness(1.25);
+}
+
+/* ---- Top left: map, goal, status ---- */
+.touch #mini {
+  left: var(--l);
+  top: var(--t);
+  bottom: auto;
+  width: 92px;
+  pointer-events: auto;
+}
+.touch #mini canvas {
+  width: 92px;
+  height: 92px;
+  border-width: 2px;
+}
+.touch #street {
+  margin-top: 3px;
+  font-size: 11.5px;
+  line-height: 1.2;
+}
+.touch #quest {
+  left: calc(var(--l) + 103px);
+  right: auto;
+  top: calc(var(--t) + 3px);
+  max-width: min(260px, 32vw);
+  padding: 6px 10px 7px;
+}
+.touch #quest h2 {
+  font-size: 13.5px;
+}
+.touch #quest p {
+  font-size: 12px;
+  line-height: 1.3;
+  margin-top: 1px;
+}
+.touch #dist {
+  font-size: 12px;
+  margin-top: 2px;
+}
+.touch #status {
+  left: var(--l);
+  top: calc(var(--t) + 128px);
+  transform: none;
+  font-size: 12px;
+  padding: 3px 9px;
+  border-bottom-width: 2px;
+}
+.touch #run {
+  left: var(--l);
+  top: calc(var(--t) + 160px);
+  transform: none;
+  text-align: left;
+  padding: 5px 10px 6px;
+}
+.touch #run b {
+  font-size: 15px;
+}
+.touch #run span {
+  font-size: 12px;
+}
+
+/* ---- Top right: bars, panels, messages ---- */
+.touch #vitals {
+  left: auto;
+  right: var(--r);
+  top: var(--t);
+  width: 264px;
+  padding: 6px 10px;
+  grid-auto-flow: column;
+  grid-template: repeat(3, auto) / 1fr 1.15fr;
+  gap: 2px 14px;
+}
+.touch .row {
+  font-size: 11px;
+  gap: 6px;
+  white-space: nowrap;
+}
+.touch #vitals .row > :first-child {
+  min-width: 42px;
+}
+.touch #vitals .bar {
+  height: 5px;
+}
+.touch #chips {
+  position: absolute;
+  right: var(--r);
+  top: calc(var(--t) + 74px);
+  display: flex;
+  gap: 6px;
+}
+.touch #chips button {
+  min-height: 40px;
+  padding: 0 10px;
+  font-size: 12.5px;
+}
+.touch #toasts {
+  right: var(--r);
+  left: auto;
+  top: calc(var(--t) + 122px);
+  gap: 5px;
+}
+.touch .toast {
+  font-size: 12.5px;
+  padding: 5px 10px;
+  max-width: min(330px, 74vw);
+}
+
+/* ---- Left thumb ---- */
+#touch {
+  inset: 0;
+}
+#touch button,
+#leave {
+  pointer-events: auto;
+  background: var(--glass);
+  border: 1.5px solid rgba(248, 241, 225, 0.42);
+  color: var(--cream);
+  touch-action: none;
+}
+#touch button.on {
+  background: var(--plate2);
+  border-color: var(--deck);
+}
+#pad {
+  position: absolute;
+  left: calc(var(--l) + 66px);
+  bottom: calc(var(--b) + 6px);
+  width: 104px;
+  height: 104px;
+  margin: 0 0 0 -52px;
+  border-radius: 50%;
+  border: 2px solid rgba(248, 241, 225, 0.5);
+  background: rgba(24, 30, 34, 0.25);
+  opacity: 0.55;
+}
+#pad.on {
+  margin: -52px 0 0 -52px; /* centred on the finger */
+  opacity: 0.9;
+}
+#pad i {
+  position: absolute;
+  left: 28px;
+  top: 28px;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: rgba(248, 241, 225, 0.75);
+}
+
+/* ---- Right thumb ---- */
+#thumb {
+  position: absolute;
+  right: var(--r);
+  bottom: var(--b);
+  display: flex;
+  gap: 8px;
+}
+#touch #thumb button {
+  min-width: 66px;
+  height: 58px;
+  padding: 0 10px;
+  border-radius: 29px;
+  font-size: 14px;
+}
+.touch #prompt {
+  left: auto;
+  right: var(--r);
+  bottom: calc(var(--b) + 68px);
+  transform: none;
+  width: auto;
+  min-height: 52px;
+  max-width: min(330px, 56vw);
+  padding: 8px 20px;
+  border-radius: 26px;
+  background: var(--cream);
+  color: var(--ink);
+  font-weight: 700;
+  line-height: 1.2;
+  white-space: normal;
+  pointer-events: auto;
+}
+.touch #deck {
+  left: auto;
+  right: var(--r);
+  bottom: calc(var(--b) + 130px);
+  transform: none;
+  flex-wrap: nowrap;
+}
+.touch #deck span,
+.touch #hands span {
+  min-height: 42px;
+  padding: 0 11px;
+  pointer-events: auto;
+}
+.touch #hands {
+  left: 50%;
+  right: auto;
+  bottom: var(--b);
+  transform: translateX(-50%);
+  flex-flow: column;
+  gap: 5px;
+}
+
+/* ---- Bottom middle: speed, what people say ---- */
+.touch #speed {
+  left: 50%;
+  right: auto;
+  bottom: var(--b);
+  transform: translateX(-50%);
+  white-space: nowrap;
+}
+.touch #speed b {
+  font-size: 30px;
+}
+.touch #fuel {
+  left: 50%;
+  right: auto;
+  bottom: calc(var(--b) + 42px);
+  transform: translateX(-50%);
+  white-space: nowrap;
+  font-size: 13px;
+}
+.touch #speech {
+  left: 50%;
+  right: auto;
+  bottom: var(--b);
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: 36vw;
+  font-size: 14.5px;
+  line-height: 1.35;
+  text-align: center;
+}
+.touch #hands:not(:empty) ~ #speech {
+  bottom: calc(var(--b) + 50px);
+}
+.touch #hands:has(span + span) ~ #speech {
+  bottom: calc(var(--b) + 97px);
+}
+.touch #speed:not([hidden]) ~ #speech {
+  bottom: calc(var(--b) + 68px);
+}
+
+/* ---- Panels ---- */
+.touch #overlay {
+  padding: 10px var(--r) 10px var(--l);
+}
+.touch #overlay > * {
+  flex-shrink: 1;
+}
+.touch .card {
+  padding: 16px 18px;
+  max-height: calc(100vh - 20px);
+  max-height: calc(100dvh - 20px);
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+}
+.touch .card h1 {
+  font-size: 21px;
+}
+.touch .logcard h1:first-child,
+.touch .mapcard h1:first-child {
+  min-height: 40px;
+  padding-right: 84px; /* #leave lies there */
+}
+.touch .card button,
+.touch .talk .say button {
+  min-height: 42px;
+}
+.touch .card .tick {
+  width: 42px;
+}
+.touch .controls {
+  grid-template-columns: max-content 1fr;
+  gap: 6px 12px;
+  margin-top: 10px;
+}
+/* Below 16px Safari zooms into a text box and stays there. */
+.touch input,
+.touch select {
+  font-size: 16px !important;
+  user-select: text;
+  -webkit-user-select: text;
+}
+.touch .mapcard canvas {
+  width: min(100%, calc(100dvh - 60px));
+}
+.touch #overlay.title {
+  padding-left: max(5vw, var(--l));
+  overflow-y: auto;
+}
+.touch .titlebox {
+  margin: auto 0;
+  max-width: 520px;
+}
+.touch .titlebox h1 {
+  font-size: 40px;
+  padding: 7px 18px 9px;
+  margin-bottom: 18px;
+}
+.touch .titlebox p {
+  font-size: 14px;
+  margin-bottom: 8px;
+  max-width: 60ch;
+}
+.touch .titlebox .handle,
+.touch .titlebox .acts {
+  margin-top: 10px;
+}
+.touch .titlebox .fine {
+  font-size: 11.5px;
+  margin: 12px 0 0;
+}
+.touch .talk {
+  width: 100%;
+  margin-bottom: 0;
+  padding: 8px 12px 10px;
+  background: rgba(18, 24, 28, 0.93);
+}
+.touch .talk .lines {
+  min-height: 44px;
+}
+.touch .talk .lines p {
+  font-size: 15px;
+}
+.touch .talk .opts button {
+  min-height: 40px;
+}
+.touch .talk .say {
+  margin-top: 7px;
+}
+.touch .code pre {
+  font-size: 15px;
+  padding: 8px 12px;
+}
+.touch .code .why {
+  min-height: 1.5em;
+}
+#leave {
+  position: fixed;
+  top: var(--t, 12px);
+  right: var(--r, 12px);
+  min-height: 44px;
+  z-index: 2;
+}
+#overlay:not(.quiet) ~ #leave {
+  margin: 8px 8px 0 0;
+  background: var(--plate2);
+}
+/* A small screen has no room for both: the game's own clock says how long is left. */
+.touch body:has(#overlay .game) #hud {
+  visibility: hidden;
+}
+.touch .game canvas {
+  width: min(340px, 92vw, calc(100dvh - 150px));
+  height: auto;
+  aspect-ratio: 1;
+  touch-action: none;
+}
+
+/* ---- Tablets: panels fit the screen, so their own button is in sight ---- */
+@media (min-width: 700px) and (min-height: 600px) {
+  #overlay:not(.quiet) ~ #leave {
+    display: none;
+  }
+}
+
+/* ---- Lying down: a minigame has its text beside it, not under it ---- */
+@media (orientation: landscape) and (max-height: 560px) {
+  .touch .game:has(canvas) {
+    display: grid;
+    grid-template: auto 1fr / auto minmax(0, 250px);
+    gap: 4px 22px;
+    width: auto;
+    text-align: left;
+  }
+  .touch .game:has(canvas) canvas {
+    grid-row: 1 / 3;
+    width: min(340px, calc(100dvh - 24px));
+    margin: 0;
+  }
+  .touch .game:has(canvas) h1 {
+    align-self: end;
+    padding-top: 56px;
+  }
+  .touch .toast {
+    max-width: 29vw;
+  }
+  .touch .code {
+    width: 100%;
+    display: grid;
+    grid-template:
+      'name ask' auto
+      'count options' auto
+      'text options' 1fr
+      'why time' auto
+      'why end' auto / 1.1fr 1fr;
+    gap: 2px 20px;
+  }
+  .touch .code h1 {
+    grid-area: name;
+  }
+  .touch .code small {
+    grid-area: count;
+  }
+  .touch .code pre {
+    grid-area: text;
+    align-self: start;
+  }
+  .touch .code .status {
+    grid-area: ask;
+  }
+  .touch .code .opts {
+    grid-area: options;
+    align-content: start;
+  }
+  .touch .code .bar {
+    grid-area: time;
+  }
+  .touch .code .why {
+    grid-area: why;
+  }
+  .touch .code .acts {
+    grid-area: end;
+  }
+}
+
+/* ---- Standing up ---- */
+@media (orientation: portrait) {
+  .touch #quest {
+    right: calc(var(--r) + 3px);
+    max-width: 420px;
+  }
+  .touch #vitals {
+    top: calc(var(--t) + 136px);
+  }
+  .touch #chips {
+    top: calc(var(--t) + 208px);
+  }
+  .touch #status {
+    top: calc(var(--t) + 258px);
+  }
+  .touch #run {
+    top: calc(var(--t) + 290px);
+  }
+  .touch #toasts {
+    top: calc(var(--t) + 356px);
+  }
+  .touch #prompt {
+    max-width: calc(100vw - var(--l) - var(--r) - 130px);
+  }
+  .touch #hands,
+  .touch #speed,
+  .touch #fuel {
+    left: auto;
+    right: var(--r);
+    transform: none;
+    align-items: flex-end;
+  }
+  .touch #hands {
+    bottom: calc(var(--b) + 180px);
+  }
+  .touch #speed {
+    bottom: calc(var(--b) + 126px);
+  }
+  .touch #fuel {
+    bottom: calc(var(--b) + 168px);
+    align-items: center;
+  }
+  .touch #speech,
+  .touch #hands:not(:empty) ~ #speech,
+  .touch #hands:has(span + span) ~ #speech,
+  .touch #speed:not([hidden]) ~ #speech {
+    bottom: calc(var(--b) + 280px);
+    max-width: 88vw;
+  }
+  .touch .habits li {
+    flex-wrap: wrap;
+  }
+  .touch .habits input {
+    flex: 1 1 60%;
+  }
+  .touch .stats {
+    grid-template-columns: 1fr 1fr;
+  }
+}

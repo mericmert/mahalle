@@ -1,0 +1,144 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import { Talk, norm, partOf } from '../src/game/talk.js';
+import { EVERYONE } from '../src/data/people.js';
+import { PEOPLE, MENU, VOICES, LINES, recordings, voiceKey } from '../src/data/dialogue.js';
+const at = (id, o) => new Talk(id, { hour: 9, pick: (a) => a[0], ...o });
+test('Turkish letters and case do not matter', () => {
+  assert.equal(norm('Bir ICE Americano, ŞEKERLİ!'), 'bir ice americano sekerli');
+  assert.equal(partOf(9), 0);
+  assert.equal(partOf(14), 1);
+  assert.equal(partOf(23), 2);
+});
+test('ordering in your own words', () => {
+  for (const [said, id] of [
+    ['Bir Ice Americano alabilir miyim?', 'ice-americano'],
+    ['buzlu amerikano lütfen', 'ice-americano'],
+    ['americano alabilir miyim', 'americano'],
+    ['bana bir latte', 'latte'],
+    ['buzlu latte olsun', 'ice-latte'],
+    ['soğuk demleme var mı', 'cold-brew'],
+    ['kapuçino', 'cappuccino'],
+    ['bir su', 'su'],
+    ['chai latte', 'chai'],
+  ]) {
+    const r = at('barista').reply(said);
+    assert.equal(r.item?.id, id, said);
+    assert.equal(r.act, 'order');
+  }
+  const r = at('barista').reply('Bir Ice Americano alabilir miyim?');
+  assert.deepEqual(r.lines, ['Tabii ki efendim, günaydın!', 'Hemen bir Ice Americano hazırlıyorum.']);
+  assert.equal(at('barista').reply('çay alabilir miyim').act, 'pour');
+});
+test('Turkish coffee asks about sugar first', () => {
+  const t = at('barista');
+  assert.equal(t.reply('türk kahvesi').act, undefined);
+  assert.equal(t.options.length, 3);
+  assert.equal(t.reply('orta olsun').item.id, 'turk');
+});
+test('fuel in litres, full, half or the wrong kind', () => {
+  assert.equal(at('pump').reply('15 litre benzin').litres, 15);
+  assert.equal(at('pump').reply('fulle abi').litres, 99);
+  assert.equal(at('pump').reply('yarım depo').litres, 'half');
+  assert.equal(at('pump').reply('20 litre motorin').act, undefined);
+  assert.equal(at('pump', { foot: true }).reply('fulle').act, undefined);
+});
+test('every shown option is understood and nobody is left without an answer', () => {
+  for (const id of Object.keys(PEOPLE))
+    for (const foot of [false, true]) {
+      const n = at(id, { foot }).options.length;
+      for (let i = 0; i < n; i++) {
+        const t = at(id, { foot }),
+          said = t.options[i],
+          r = t.reply(said);
+        assert.ok(said && r.lines?.length, `${id}: ${said}`);
+        assert.ok(!PEOPLE[id].lost.includes(r.lines[0]), said);
+      }
+      assert.ok(PEOPLE[id].lost.includes(at(id).reply('zzz qqq').lines[0]));
+    }
+});
+test('questions behind questions: all exist, fit on the screen, are understood and can be reached', () => {
+  for (const [id, p] of Object.entries(PEOPLE)) {
+    const seen = new Set(),
+      open = [...p.first];
+    while (open.length) {
+      const k = open.pop(),
+        q = [...p.topics, ...(p.menu ? MENU : [])].find((n) => n.id === k);
+      assert.ok(q?.want ?? q?.ask, `${id}: ${k}`);
+      if (seen.has(k)) continue;
+      seen.add(k);
+      if (!q.options) continue;
+      const t = at(id);
+      t.reply(q.ask);
+      assert.ok(t.options.length <= (p.menu ? 7 : 6), `${id}: ${k} shows ${t.options.length}`);
+      assert.equal(new Set(t.options).size, t.options.length);
+      open.push(...q.options);
+    }
+    if (id === 'ceyda') for (const q of p.topics) if (q.ask) assert.ok(seen.has(q.id), `nobody is shown ${q.id}`);
+    assert.equal(new Set(p.topics.map((q) => q.id)).size, p.topics.length, id);
+  }
+});
+test('Ceyda understands typed questions', () => {
+  for (const [said, id] of [
+    ['espresso nasıl yapılır', 'espresso'],
+    ['Türk kahvesi yapmayı öğretir misin', 'turk'],
+    ['schütz nereden geliyor', 'origin'],
+    ['schütz ne demek', 'name'],
+    ['kahveler nasıl yapılıyor', 'coffee'],
+    ['cold brew nedir', 'cold'],
+    ['Nasılsın?', 'how'],
+    ['bir latte alabilir miyim', 'order'],
+    ['evde nasıl saklarım', 'store'],
+    ['teşekkürler', 'thanks'],
+  ])
+    assert.deepEqual(at('ceyda').reply(said).lines, PEOPLE.ceyda.topics.find((q) => q.id === id).say, said);
+});
+test('no two people give the same answer', () => {
+  const said = new Map(),
+    add = (name, t) => {
+      assert.ok(!said.has(t), `${name} and ${said.get(t)} both say: ${t}`);
+      said.set(t, name);
+    };
+  for (const [id, q] of EVERYONE) {
+    assert.ok(VOICES[q.voice], q.name);
+    const own = Object.entries(q).filter(([k]) => !['name', 'voice', 'woman', 'orders'].includes(k));
+    for (const [k, t] of own) {
+      assert.ok(
+        ['hello', 'lost', 'again', 'pet', 'ash'].includes(k) || PEOPLE[id].topics.some((n) => n.id === k),
+        `${q.name}: nobody can ask for ${k}`,
+      );
+      for (const line of [t].flat()) add(q.name, line);
+    }
+    // every question on their screen has an answer of their own, and asking twice does not repeat it
+    for (const topic of PEOPLE[id].first) {
+      const t = at(id, { who: q }),
+        ask = PEOPLE[id].topics.find((n) => n.id === topic);
+      if (ask.fuel || ask.act === 'glass' || ask.id === 'blocks') continue;
+      assert.equal(t.reply(ask.ask).lines[0], q[topic], `${q.name}: ${topic}`);
+      if (q.again && !ask.end) assert.equal(t.reply(ask.ask).lines[0], q.again);
+    }
+    for (const o of q.orders ?? [])
+      assert.ok(
+        MENU.some((m) => m.id === o),
+        o,
+      );
+  }
+});
+test('every line has a recording', () => {
+  const index = JSON.parse(fs.readFileSync(new URL('../assets/voice/index.json', import.meta.url)));
+  for (const [who, t] of recordings()) {
+    const f = index[voiceKey(who, t)];
+    assert.ok(f, t);
+    assert.ok(fs.statSync(new URL(`../assets/voice/${f}`, import.meta.url)).size > 1500, t);
+  }
+  for (const [, v] of Object.values(LINES)) assert.ok(VOICES[v]);
+  assert.equal(new Set(MENU.map((m) => m.id)).size, MENU.length);
+});
+
+test('the name finds its recording however it was typed', async () => {
+  const { named } = await import('../src/data/dialogue.js');
+  assert.equal(named('{ad}, hazır.', 'melih'), 'Melih, hazır.');
+  assert.equal(named('{ad}, hazır.', ''), 'Melih, hazır.');
+  assert.equal(named('{ad}, hazır.', 'Neo'), 'Neo, hazır.');
+});

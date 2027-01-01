@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Mahalle</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='6' fill='%23b3262a'/><path d='M10 7h12l-2 8c0 3 2 4 2 7H10c0-3 2-4 2-7z' fill='%23f6e7c3'/></svg>">
+<link rel="stylesheet" href="style.css"><link rel="stylesheet" href="touch.css">
+<script type="importmap">{"imports":{"three":"./vendor/three/three.module.min.js"}}</script>
+</head>
+<body>
+<canvas id="view" tabindex="0" aria-label="Oyun ekranı"></canvas>
+<div id="hud" hidden>
+  <section id="quest"><h2></h2><p></p><span id="dist"></span></section>
+  <section id="vitals">
+    <div class="row"><b id="lvl"></b><i class="bar xp"><s></s></i></div>
+    <div class="row"><span>Enerji</span><i class="bar energy"><s></s></i></div>
+    <div class="row"><span>Moral</span><i class="bar mood"><s></s></i></div>
+    <div class="row"><span>İz</span><i class="bar trace"><s></s></i></div>
+    <div class="row"><span id="sparks"></span><span id="shields"></span></div>
+    <div class="row"><span id="data"></span><span id="clock"></span></div>
+  </section>
+  <div id="mini"><canvas width="400" height="400"></canvas><p id="street"></p></div>
+  <p id="status"></p>
+  <div id="run" hidden><b></b><span></span><i></i></div>
+  <div id="lock" hidden><i></i><b></b><span></span></div>
+  <div id="deck"><span data-k="q"><kbd>Q</kbd>Tara</span><span data-k="lure"><kbd>1</kbd>Oyala</span><span data-k="freeze"><kbd>2</kbd>Dondur</span><span data-k="blackout"><kbd>3</kbd>Karart</span><span data-k="sneak"><kbd>C</kbd>Sessiz</span></div>
+  <div id="hands"></div>
+  <p id="speed" hidden><b></b> km/sa</p><p id="fuel" hidden><i class="bar"><s></s></i><span></span></p>
+  <div id="danger"></div><div id="flash"></div>
+  <div id="prompt" hidden><kbd></kbd><span></span></div>
+  <div id="speech" hidden><b></b><span></span></div>
+  <div id="toasts" aria-live="polite"></div>
+  <p id="keys"><kbd>O</kbd> Operasyon <kbd>J</kbd> Günlük <kbd>M</kbd> Harita <kbd>Esc</kbd> Tuşlar</p>
+</div>
+<div id="overlay"></div>
+<p id="loading">Brandium hazırlanıyor…</p>
+<script>
+// Until the game has started, a failure would leave an empty page: say what happened instead.
+for (const kind of ['error', 'unhandledrejection']) addEventListener(kind, (e) => {
+  const p = document.querySelector('#loading'); if (!p) return;
+  p.textContent = 'Oyun açılamadı. start.command açık mı diye bak, sonra sayfayı yenile. (' + (e.message || e.reason?.message || 'dosya yüklenemedi') + ')';
+}, true);
+</script>
+<noscript>Bu oyun için JavaScript gerekli.</noscript>
+<script type="module" src="src/main.js"></script>
+</body>
+</html>

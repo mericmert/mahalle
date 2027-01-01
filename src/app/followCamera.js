@@ -1,0 +1,106 @@
+import * as THREE from 'three';
+import { clamp, damp, dampAngle } from '../core/mathx.js';
+import { indoors, ceilingAt } from '../world/cafeMap.js';
+import { roofed, CEIL } from '../world/garage.js';
+import { FLAT, underRoof } from '../world/flat.js';
+
+const eye = new THREE.Vector3(),
+  fwd = new THREE.Vector3();
+
+/** The camera behind the player: on foot, on the scooter, in the car, seated and in a talk. */
+export class FollowCamera {
+  /** cam: { yaw, pitch, idle, zoom } as set by Input. */
+  constructor({ camera, cam, player, polo, ui }) {
+    Object.assign(this, { camera, cam, player, polo, ui });
+    this.dist = 4.6;
+    this.headY = 1.5;
+    this.tilt = 0; // during a talk the view tips down, so people stand above the panel
+    this.duck = 0; // the view sinks under the car park ceiling
+  }
+  /** Degrees from top to bottom. An upright phone gets more, or it would see only a narrow strip of the street. */
+  get fov() {
+    const wide = (2 * Math.atan(Math.tan(0.42) / this.camera.aspect) * 180) / Math.PI;
+    return clamp(wide, 58, 80);
+  }
+  /** A slow turn around the mall behind the title. */
+  showTitle(time) {
+    const a = 0.9 + Math.sin(time * 0.05) * 0.5;
+    this.camera.position.set(30 + Math.sin(a) * 88, 30, 78 + Math.cos(a) * 88);
+    this.camera.lookAt(34, 12, 40);
+    if (this.camera.fov !== this.fov) {
+      this.camera.fov = this.fov;
+      this.camera.updateProjectionMatrix();
+    }
+  }
+  /** Distance behind the player if nothing is in the way. */
+  wanted({ car, ride, sit, desk }) {
+    if (this.ui.kind === 'talk') return car ? 6.3 : ride ? 5.6 : desk ? 2.3 : sit ? 3.6 : 2.7;
+    const speed = Math.abs(this.player.v) * 0.09;
+    return (car ? 6.3 + speed : ride ? 5.6 + speed : desk ? 2.3 : sit ? 3.6 : 4.3) * this.cam.zoom;
+  }
+  update(dt, time) {
+    const { camera, cam, player, ui } = this,
+      { world } = player, // the street, or the inside of the mall
+      p = player.pos,
+      car = player.driving,
+      ride = player.aboard,
+      sit = player.mode === 'sit',
+      desk = sit && player.chair;
+    cam.idle += dt;
+    if (ride && cam.idle > 1.1 && Math.abs(player.v) > 1.5)
+      cam.yaw = dampAngle(cam.yaw, player.yaw + (car ? this.polo.slip * 0.55 : 0), car ? 3.2 : 2.4, dt);
+    if (sit && !desk) cam.yaw = dampAngle(cam.yaw, player.yaw + 2.5 + Math.sin(time * 0.1) * 0.3, 1.6, dt); // look back at the bench
+    this.headY = damp(this.headY, p.y + (sit ? 1.05 : car ? 1.35 : ride ? 1.6 : 1.45), 12, dt);
+
+    const headY = this.headY,
+      want = this.wanted({ car, ride, sit, desk }),
+      dip = roofed(p) ? Math.max(0, cam.pitch - Math.asin(clamp((CEIL - 0.4 - headY) / want, -0.2, 1))) : 0;
+    this.duck = damp(this.duck, dip, 7, dt);
+    const pitch = cam.pitch - this.duck,
+      cp = Math.cos(pitch),
+      sin = Math.sin(cam.yaw),
+      cos = Math.cos(cam.yaw);
+    fwd.set(sin * cp, -Math.sin(pitch), cos * cp);
+    const shoulder = (sit && !desk) || car ? 0 : 0.42,
+      tx = p.x - cos * shoulder,
+      tz = p.z + sin * shoulder;
+
+    // Keep walls, the ground and ceilings out of the lens: fast in, slow out.
+    let max = want;
+    for (const o of [-0.25, 0, 0.25]) {
+      const free = world.raycast(tx + cos * o, tz - sin * o, -sin, -cos, want * cp + 0.35, headY + 0.3, p.y);
+      max = Math.min(max, free / cp - 0.35);
+    }
+    if (pitch < 0) max = Math.min(max, (headY - p.y - 0.3) / Math.sin(-pitch + 1e-4));
+    if (world.ceiling) {
+      // in the mall: under the floor above, or up into the open middle
+      if (cam.pitch > 0)
+        max = Math.min(
+          max,
+          (world.ceiling(tx - sin * max * cp, tz - cos * max * cp, p.y) - 0.3 - headY) / Math.sin(cam.pitch + 1e-4),
+        );
+    } else if (p.y > 50) {
+      // in the flat, or on its terrace with the camera back in the room
+      if (cam.pitch > 0 && (underRoof(p.x, p.z) || underRoof(tx - sin * max * cp, tz - cos * max * cp)))
+        max = Math.min(max, (FLAT.y + FLAT.H - 0.25 - headY) / Math.sin(cam.pitch + 1e-4));
+    } else if (indoors(p.x, p.z) && cam.pitch > 0)
+      max = Math.min(max, (ceilingAt(p.x, p.z) - 0.35 - headY) / Math.sin(cam.pitch + 1e-4));
+    max = Math.max(0.5, max);
+    this.dist = damp(this.dist, max, max < this.dist ? 30 : 4, dt);
+
+    eye.set(tx, headY, tz).addScaledVector(fwd, -this.dist);
+    camera.position.copy(eye);
+    this.tilt = damp(this.tilt, ui.kind === 'talk' ? 0.2 : 0, 5, dt);
+    eye.add(fwd);
+    eye.y -= this.tilt;
+    camera.lookAt(eye);
+    player.root.visible = this.dist > 0.9;
+
+    const v = Math.abs(player.v),
+      fov = this.fov + (car ? v * 0.45 : ride ? v * 0.7 : player.v > 4 ? 3 : 0);
+    if (Math.abs(camera.fov - fov) > 0.05) {
+      camera.fov = damp(camera.fov, fov, 5, dt);
+      camera.updateProjectionMatrix();
+    }
+  }
+}

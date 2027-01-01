@@ -1,0 +1,114 @@
+// Ceyda and the three who clear the tables. On /?debug&fresh: (await import('/tests/crew.js')).crew()
+import { PEOPLE } from '../src/data/dialogue.js';
+import { FULL } from '../src/world/service.js';
+import { treat } from '../src/game/hands.js';
+
+const tick = (ms = 25) => new Promise((r) => setTimeout(r, ms));
+function setup() {
+  const g = window.__game,
+    log = [];
+  if (g.mode === 'title') document.querySelector('.titlebox button').click();
+  g.voice.instant = true;
+  return {
+    g,
+    log,
+    d: g.director,
+    check(what, ok, more = '') {
+      log.push([what, ok ? 'ok' : 'FAILED', more]);
+      if (!ok) throw new Error(`failed: ${what} ${more} | ${JSON.stringify(log)}`);
+    },
+  };
+}
+/** Every question Ceyda can be asked. */
+export async function ceyda() {
+  const { g, d, log, check } = setup(),
+    q = d.ceyda;
+  g.player.teleport(q.x + Math.sin(q.yaw) * 1.2, q.z + Math.cos(q.yaw) * 1.2, q.yaw + Math.PI);
+  g.step(0.2);
+  check('prompt', d.near?.text() === 'Ceyda’yla konuş', d.near?.text());
+  for (const t of PEOPLE.ceyda.topics) {
+    d.chat.open('ceyda', { voice: 'ceyda', h: q.h, at: q });
+    await tick();
+    d.chat.said(t.ask ?? t.keys[0]);
+    await tick();
+    await tick();
+    check(t.id, t.end ? g.ui.kind !== 'talk' : g.ui.kind === 'talk');
+    if (g.ui.kind === 'talk') d.chat.leave();
+    g.step(0.1);
+  }
+  return log;
+}
+/** Watches the workers for some minutes, then drinks up at a table and answers them both ways. */
+export async function crew(minutes = 5) {
+  const { g, d, log, check } = setup(),
+    { service, crew: c } = d,
+    { chairs } = d.cafe,
+    bad = [];
+  let cups = 0,
+    emptied = 0;
+  const take = service.take.bind(service),
+    was = c.list.map(() => ({ x: 0, z: 0 }));
+  service.take = (q) => (cups++, take(q));
+  const run = async (s, until = () => false) => {
+    was.forEach((p) => (p.x = 0)); // they walked on unwatched since the last run: that is no jump
+    for (let t = 0; t < s; t += 0.05) {
+      const before = service.trays.map((q) => q.butts);
+      g.step(0.05, 0.05, false);
+      service.trays.forEach((q, i) => before[i] >= FULL && !q.butts && emptied++);
+      c.list.forEach((w, i) => {
+        if (d.world.blocked(w.x, w.z, 0.12, 0.4)) bad.push([w.who.name, +w.x.toFixed(2), +w.z.toFixed(2)]);
+        if (was[i].x && Math.hypot(w.x - was[i].x, w.z - was[i].z) > 0.2) bad.push([w.who.name, 'jumped']);
+        was[i] = { x: w.x, z: w.z };
+      });
+      if (until()) return true;
+      if (Math.round(t * 20) % 200 === 0) await tick(0);
+    }
+    return false;
+  };
+  const q = d.ceyda;
+  g.player.teleport(q.x + 1, q.z + 1, 0);
+  await run(minutes * 60);
+  check('cups carried off', cups > minutes, cups);
+  check('ashtrays emptied', emptied > 0, emptied);
+  check('no heap of old cups', chairs.filter((k) => k.cup && !k.by).length < 12, chairs.filter((k) => k.cup && !k.by).length);
+  check('nobody in the furniture', bad.length < 5, JSON.stringify(bad.slice(0, 8)) + bad.length);
+  for (const [where, smoke, work] of [
+    ['inside', false, false],
+    ['terrace', true, false],
+    ['work area', false, true],
+  ]) {
+    const seat = chairs.find((k) => !k.by && !k.cup && !k.crew && k.smoke === smoke && k.work === work);
+    g.player.teleport(seat.x, seat.z, 0);
+    d.desk.sit(seat);
+    const t = treat('mug', 'Latte', {});
+    t.left = 1;
+    t.heat = 0;
+    d.hands.take(t);
+    d.hands.use('R');
+    await run(3);
+    check(`${where}: empty cup on the table`, seat.cup === 'mug' && !d.s.hands.R);
+    for (const say of ['Kalsın, daha bitmedi.', 'Tabii, alabilirsin. Teşekkürler.']) {
+      check(`${where}: somebody asks`, await run(90, () => !!c.asking));
+      g.step(0.1);
+      check(`${where}: prompt`, d.near?.text() === 'Cevap ver', d.near?.text());
+      d.near.act();
+      await tick();
+      d.chat.said(say);
+      await tick();
+      await tick();
+      check(`${where}: talk over`, g.ui.kind !== 'talk' && d.desk.chair === seat);
+      await run(8);
+      const gone = !seat.cup;
+      check(`${where}: ${say}`, gone === say.startsWith('Tabii'));
+      if (!gone) {
+        check(`${where}: not asked twice`, !(await run(40, () => !!c.asking)));
+        service.put(seat, 'mug');
+      }
+    }
+    d.desk.stand();
+    g.step(0.5);
+  }
+  service.take = take;
+  check('nobody in the furniture, no jumps', !bad.length, JSON.stringify(bad.slice(0, 8)) + bad.length);
+  return { cups, emptied, log };
+}
