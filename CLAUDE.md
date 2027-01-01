@@ -13,7 +13,7 @@ Players read `README.md`; it also lists which places are real, estimated or inve
 
 ## Working with the owner
 - They write in Turkish: answer in Turkish, in plain words. They play the game and do not read the code.
-- This repository is private. The public page <https://mericmert.github.io/mhl-oyun/> comes from the public repository `mericmert/mhl-oyun`,
+- This repository (`mericmert/mahalle`) is public: commit no secrets, home folder paths, e-mail addresses or private facts about people. The public page <https://mericmert.github.io/mhl-oyun/> comes from the public repository `mericmert/mhl-oyun`,
   whose only content is the one-file build as `index.html`. Real people appear in the game by name and likeness, so update
   that page only when the owner asks for it: run `make-single.mjs`, open the file at a phone's and a computer's size,
   search it for home folder paths and e-mail addresses, then commit it there.

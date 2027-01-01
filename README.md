@@ -7,7 +7,7 @@ your **real habits become sparks, and sparks power your hacks**. "Mahalle" (neig
 is a working title. The whole game is in Turkish. Ground, walls, roofs, leaves, grass and the daytime sky use free CC0 photos from
 Poly Haven and ambientCG (`assets/SOURCES.md`). Turkish speech was made on this Mac with
 the Supertonic 3 voice model. Every model and the other sounds are made in code. Real shop names and signs are
-redrawn for private use, so remove them before sharing the game.
+redrawn for a personal project; they belong to their owners, who have nothing to do with this game.
 
 ## Play
 
