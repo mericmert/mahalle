@@ -6,8 +6,8 @@
 const WORDS = [
   // Whole texts
   [
-    'W S gaz ve fren, A D direksiyon, Boşluk el freni. İnmek için durup E’ye bas.',
-    'Çubuk ileri gaz, geri fren, yanlara direksiyon. İnmek için dur, düğmesi çıkar.',
+    'W S gaz ve fren, A D direksiyon, Boşluk el freni. T radyo, V kamera. İnmek için durup E’ye bas.',
+    'Çubuk ileri gaz, geri fren, yanlara direksiyon. Radyo ve kamera yukarıda. İnmek için dur, düğmesi çıkar.',
   ],
   ['Fareyi oynat: sağ sol', 'Parmağını kaydır: sağ sol'],
   [' W A S D de olur.', ''],

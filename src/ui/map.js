@@ -153,7 +153,7 @@ export class CityMap {
     g.strokeStyle = '#fff';
     g.stroke();
   }
-  full(canvas, p, places, target, freed, blips, car = null) {
+  full(canvas, p, places, target, freed, blips, cars = []) {
     const V = 345,
       S = (canvas.width = canvas.height = 1300),
       k = S / (2 * V),
@@ -241,7 +241,7 @@ export class CityMap {
       g.strokeStyle = '#d97a00';
       g.stroke();
     }
-    if (car) {
+    for (const car of cars) {
       g.save();
       g.translate(car.x, car.z);
       g.rotate(-car.yaw);
@@ -261,7 +261,7 @@ export class CityMap {
       g.lineWidth = 1.8;
       g.strokeStyle = '#1463a5';
       g.stroke();
-      label(`Polo, ${car.plate}`, car.x, car.z + 21, 9, '#0e4a7d');
+      label(`${car.name}, ${car.plate}`, car.x, car.z + 21, 9, '#0e4a7d');
     }
     g.save();
     g.translate(p.pos.x, p.pos.z);

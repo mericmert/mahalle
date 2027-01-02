@@ -816,6 +816,24 @@ select:focus-visible {
   font-variant-numeric: tabular-nums;
 }
 
+#radio {
+  position: absolute;
+  right: 24px;
+  bottom: 162px;
+  margin: 0;
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  font-size: 14px;
+  color: #f8f1e1;
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.7);
+}
+#radio[hidden] {
+  display: none;
+}
+#radio span {
+  margin-right: 8px;
+}
 #fuel {
   position: absolute;
   right: 24px;

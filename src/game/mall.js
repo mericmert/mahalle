@@ -14,6 +14,7 @@ import {
   CHAIRS,
   BENCHES,
   SCREENS,
+  PRIZE,
   onLane,
   floorOf,
   unitAt,
@@ -78,6 +79,14 @@ export class Mall {
           () => this.hack(q),
           () => !s.mall.screens.includes(q.id),
         ),
+      ),
+      spot(
+        PRIZE.f,
+        PRIZE,
+        4.1,
+        say('Mercedes A 200’ü hackle'),
+        () => this.win(),
+        () => !s.merc.won,
       ),
     ];
     this.seats = [
@@ -231,6 +240,25 @@ export class Mall {
         d.save();
       },
       'echo',
+    );
+  }
+  /** The raffle car. Whoever gets past its lock owns it, and the valet brings it to the street. */
+  win() {
+    const { d } = this;
+    if (!d.spend(6)) return;
+    d.tune(
+      'Mercedes A 200, çekiliş aracının kilidi',
+      3,
+      0,
+      (won, left) => {
+        if (!won) return left || d.ui.toast('Kilit tutmadı. Bir daha dene.');
+        d.claim();
+        d.give({ xp: 60, mood: 15 });
+        d.ui.toast('Mercedes A 200 artık senin', true);
+        d.ui.toast('Vale kulübesinin önünde seni bekliyor');
+        d.save();
+      },
+      'ring',
     );
   }
   /** The arcade: three cabinets in turn, one level harder each time you win. */

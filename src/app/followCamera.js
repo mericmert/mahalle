@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { clamp, damp, dampAngle } from '../core/mathx.js';
+import { clamp, damp, dampAngle, wrapAngle } from '../core/mathx.js';
 import { indoors, ceilingAt } from '../world/cafeMap.js';
 import { roofed, CEIL } from '../world/garage.js';
 import { FLAT, underRoof } from '../world/flat.js';
@@ -8,13 +8,22 @@ const eye = new THREE.Vector3(),
   fwd = new THREE.Vector3(),
   from = new THREE.Vector3(),
   to = new THREE.Vector3(),
+  turn = new THREE.Quaternion(),
+  way = new THREE.Euler(0, 0, 0, 'YXZ'),
+  /** Cameras fixed to the car, by `state.view`: where they sit in it, and degrees from top to bottom. */
+  MOUNTS = {
+    2: { at: () => [0.36, 1.2, -0.22], fov: 64 }, // the driver's eyes
+    3: { at: () => [0, 1.14, 0.98], fov: 58 }, // above the bonnet
+    4: { at: (s) => [0, 0.5, s.L / 2 + 0.08], fov: 64 }, // in front of the grille
+  },
   SIDE = 1.85; // radians from where the player looks: beside them and a little behind
 
 /** The camera behind the player: on foot, on the scooter, in the car, seated and in a talk. */
 export class FollowCamera {
   /** cam: { yaw, pitch, idle, zoom } as set by Input. */
-  constructor({ camera, cam, player, polo, ui }) {
-    Object.assign(this, { camera, cam, player, polo, ui });
+  constructor({ camera, cam, player, state, ui }) {
+    Object.assign(this, { camera, cam, player, state, ui });
+    this.carYaw = null; // which way the car pointed a moment ago, while the camera is fixed to it
     this.dist = 4.6;
     this.headY = 1.5;
     this.tilt = 0; // during a talk the view tips down, so people stand above the panel
@@ -56,7 +65,7 @@ export class FollowCamera {
   wanted({ car, ride, sit, desk }) {
     if (this.ui.kind === 'talk') return car ? 6.3 : ride ? 5.6 : desk ? 2.3 : sit ? 3.6 : 2.7;
     const speed = Math.abs(this.player.v) * 0.09;
-    return (car ? 6.3 + speed : ride ? 5.6 + speed : desk ? 2.3 : sit ? 3.6 : 4.3) * this.cam.zoom;
+    return (car ? (6.3 + speed) * (this.state.view === 1 ? 1.75 : 1) : ride ? 5.6 + speed : desk ? 2.3 : sit ? 3.6 : 4.3) * this.cam.zoom;
   }
   /**
    * During a hack the view swings round to the side, so that the phone is seen next to the panel.
@@ -101,7 +110,41 @@ export class FollowCamera {
     camera.lookAt(eye.lerp(to, k));
     if (k > 0.5) player.root.visible = true;
   }
+  /** Fixed to the car. The mouse turns the head; left alone, it looks ahead again and a little into the bend. */
+  mounted(dt, c, { at, fov }) {
+    const { camera, cam, player } = this,
+      { body, spec } = c.m,
+      inside = this.state.view === 2;
+    if (this.carYaw === null) {
+      cam.yaw = c.yaw;
+      cam.pitch = 0.04;
+    } else cam.yaw += wrapAngle(c.yaw - this.carYaw);
+    this.carYaw = c.yaw;
+    cam.idle += dt;
+    if (cam.idle > 1.4 && Math.abs(c.v) > 1.5) {
+      cam.yaw = dampAngle(cam.yaw, c.yaw + (c.v > 0 ? c.steer * 0.4 : 0), 4, dt);
+      cam.pitch = damp(cam.pitch, 0.04, 4, dt);
+    }
+    const off = clamp(wrapAngle(cam.yaw - c.yaw), -2.5, 2.5);
+    cam.yaw = c.yaw + off;
+    body.updateWorldMatrix(true, false);
+    camera.position.set(...at(spec)).applyMatrix4(body.matrixWorld);
+    way.set(-cam.pitch, off + Math.PI, 0);
+    camera.quaternion.setFromRotationMatrix(body.matrixWorld).multiply(turn.setFromEuler(way));
+    player.root.visible = true;
+    player.h.head.visible = !inside;
+    const want = Math.max(this.fov, fov) + Math.abs(c.v) * 0.35;
+    if (Math.abs(camera.fov - want) > 0.05) {
+      camera.fov = damp(camera.fov, want, 6, dt);
+      camera.updateProjectionMatrix();
+    }
+  }
   update(dt, time) {
+    const mount = this.player.driving && this.ui.kind !== 'talk' && MOUNTS[this.state.view];
+    if (mount) return this.mounted(dt, this.player.driving, mount);
+    if (this.carYaw !== null) this.cam.pitch = 0.14;
+    this.carYaw = null;
+    this.player.h.head.visible = true;
     const { camera, cam, player, ui } = this,
       { world } = player, // the street, or the inside of the mall
       p = player.pos,
@@ -111,7 +154,7 @@ export class FollowCamera {
       desk = sit && player.chair;
     cam.idle += dt;
     if (ride && cam.idle > 1.1 && Math.abs(player.v) > 1.5)
-      cam.yaw = dampAngle(cam.yaw, player.yaw + (car ? this.polo.slip * 0.55 : 0), car ? 3.2 : 2.4, dt);
+      cam.yaw = dampAngle(cam.yaw, player.yaw + (car ? car.slip * 0.55 : 0), car ? 3.2 : 2.4, dt);
     if (sit && !desk) cam.yaw = dampAngle(cam.yaw, player.yaw + 2.5 + Math.sin(time * 0.1) * 0.3, 1.6, dt); // look back at the bench
     this.headY = damp(this.headY, p.y + (sit ? 1.05 : car ? 1.35 : ride ? 1.6 : 1.45), 12, dt);
 

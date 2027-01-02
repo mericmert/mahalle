@@ -69,7 +69,7 @@ test('the player is brought back from nowhere, and errors do not stop the game',
     told = 0;
   const r = new Rescue({
     player: p,
-    polo: { pos: { x: 0, y: 0, z: 0 }, yaw: 0, home: { x: 9, z: 9, yaw: 0 } },
+    cars: [{ pos: { x: 0, y: 0, z: 0 }, yaw: 0, home: { x: 9, z: 9, yaw: 0 } }],
     world: { blocked: () => wall },
     tell: () => told++,
   });

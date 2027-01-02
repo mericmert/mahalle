@@ -31,7 +31,7 @@ export class Player {
     this.sneak = false;
     this.boost = 1;
     this.driving = null;
-    this.car = null;
+    this.cars = []; // parked ones are solid
     this.chair = null;
     this.inside = false; // in the mall: another `world`, far outside the map
     this.typing = null; // running speed, from movement habits
@@ -94,6 +94,7 @@ export class Player {
     this.v = 0;
     this.yaw = car.yaw;
     if (this.h.pack) this.h.pack.visible = false;
+    this.h.w.sit = 1; // at once, or the legs would hang through the floor for a moment
     this.grounded = true;
   }
   leave() {
@@ -180,7 +181,7 @@ export class Player {
       this.h.animate(dt, 0, 'drive', false, 0);
       this.root.position.set(c.pos.x, c.pos.y, c.pos.z);
       this.root.rotation.copy(c.root.rotation);
-      this.h.root.position.set(0.36, -0.03, -0.33);
+      this.h.root.position.set(0.36, 0.02, -0.25);
       this.h.root.rotation.x = 0;
       this.h.hold(c.m.wheelRim, c.m.wheelRim.rotation.z);
       return { foot: false, moved: Math.hypot(c.pos.x - x0, c.pos.z - z0) };
@@ -227,7 +228,7 @@ export class Player {
     const car = frozen ? null : traffic?.push(p, this.radius);
     if (!frozen) crowd?.push(p, this.radius);
     if (!frozen) {
-      this.car?.push(p, this.radius);
+      for (const c of this.cars) c.push(p, this.radius);
       for (const q of this.staff ?? []) q.push(p, this.radius);
     }
     if (car) this.world.resolve(p, this.radius, p.y);

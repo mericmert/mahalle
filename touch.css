@@ -115,6 +115,9 @@ html:not(.touch) #touch,
 .touch #vitals .bar {
   height: 5px;
 }
+.touch #radio {
+  display: none;
+}
 .touch #chips {
   position: absolute;
   right: var(--r);

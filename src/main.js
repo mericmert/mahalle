@@ -1,12 +1,14 @@
 // Puts the game together and runs it. Start reading here; CLAUDE.md has the map of all files.
 import * as THREE from 'three';
 import { ROADS, BUILDINGS } from './data/brandium.js';
-import { PLACES, CATS, DOGS, PLATE } from './data/places.js';
+import { PLACES, CATS, DOGS } from './data/places.js';
 import { NAME, tidyName } from './data/dialogue.js';
 import { damp } from './core/mathx.js';
 import { CollisionWorld } from './core/collision.js';
 import { Audio } from './core/audio.js';
 import { Voice } from './core/voice.js';
+import { Radio } from './core/radio.js';
+import { station } from './data/radio.js';
 import { Store } from './core/store.js';
 import { Rescue } from './core/rescue.js';
 import { Post, patchSunShadows } from './core/post.js';
@@ -19,7 +21,7 @@ import { Signals } from './world/signals.js';
 import { Sky } from './world/sky.js';
 import { Takeover } from './world/takeover.js';
 import { MallInside } from './world/mallInside.js';
-import { ORIGIN as MALL } from './world/mallPlan.js';
+import { ORIGIN as MALL, PRIZE, STOREY } from './world/mallPlan.js';
 import { Revival } from './world/revival.js';
 import { indoors, onTerrace } from './world/cafeMap.js';
 import { below } from './world/garage.js';
@@ -65,9 +67,17 @@ const store = new Store(SAVE, () => {
 const state = store.load(),
   ui = new UI(),
   audio = new Audio(),
-  voice = new Voice(audio);
+  voice = new Voice(audio),
+  radio = new Radio(audio);
 voice.load();
-const save = () => store.save({ ...state, car: { x: polo.pos.x, z: polo.pos.z, yaw: polo.yaw, y: polo.floor }, fuel: polo.fuel });
+const spotOf = (c) => ({ x: c.pos.x, z: c.pos.z, yaw: c.yaw, y: c.floor }),
+  save = () =>
+    store.save({
+      ...state,
+      car: spotOf(polo),
+      fuel: polo.fuel,
+      merc: { won: state.merc.won, at: state.merc.won ? spotOf(merc) : null, fuel: merc.fuel },
+    });
 
 // ---- Picture ----
 patchSunShadows(); // changes three's shader text, so it must run before the first material is compiled
@@ -117,6 +127,23 @@ actors.add(player.root, { always: true });
 const polo = new Car(world, stage.mall.polo),
   skid = new Skid();
 await made(polo.root);
+const merc = new Car(world, stage.mall.valet, 'merc'), // on show in the mall until the player wins it
+  fleet = [polo, merc];
+await made(merc.root);
+let car = polo; // the one the player drives, or the nearer one
+/** Everything that deals with "the car" now means this one. It also wears the headlights. */
+function useCar(c) {
+  const [lamp] = car.m.beams;
+  car.m.beams = [];
+  c.m.beams = [lamp];
+  c.m.body.add(lamp, lamp.target);
+  car = director.car = c;
+}
+function pickCar() {
+  if (player.driving || !state.merc.won) return;
+  const [d, q] = [car, fleet.find((c) => c !== car)].map((c) => c.dist(player.pos.x, player.pos.z));
+  if (q + 0.5 < d) useCar(fleet.find((c) => c !== car));
+}
 const mallInside = new MallInside(scene, actors, (root, people) => {
   if (!HANDHELD) return;
   ready(...people);
@@ -124,11 +151,14 @@ const mallInside = new MallInside(scene, actors, (root, people) => {
 });
 player.teleport(PLACES.spawn.x, PLACES.spawn.z, PLACES.spawn.yaw);
 player.parkScooter(PLACES.dock.x, PLACES.dock.z, PLACES.dock.yaw);
-player.car = polo;
+player.cars = fleet;
 player.floor = (x, z) => net.surface(x, z);
 if (state.car) polo.put(state.car);
 polo.fuel = Math.min(TANK, state.fuel);
-scene.add(signals.root, traffic.root, crowd.root, player.root, player.scooter, polo.root, skid.root, ...cats.map((c) => c.root));
+merc.fuel = Math.min(TANK, state.merc.fuel);
+if (state.merc.won) merc.put(state.merc.at ?? merc.home);
+else merc.show({ x: MALL.x + PRIZE.x, y: MALL.y + PRIZE.f * STOREY + 0.14, z: MALL.z + PRIZE.z, yaw: PRIZE.yaw });
+scene.add(signals.root, traffic.root, crowd.root, player.root, player.scooter, polo.root, merc.root, skid.root, ...cats.map((c) => c.root));
 const robots = new Robots(world, state, scene, audio),
   takeover = new Takeover(state, world, scene),
   revival = new Revival(world, net, scene),
@@ -157,10 +187,10 @@ await made(scene);
 const cam = { yaw: PLACES.spawn.yaw, pitch: -0.08, idle: 9, zoom: 1 },
   input = new Input(canvas, cam),
   screens = (menus = new Screens({ ui, input, save, busy: () => !!director.activity })),
-  follow = new FollowCamera({ camera, cam, player, polo, ui }),
+  follow = new FollowCamera({ camera, cam, player, state, ui }),
   rescue = new Rescue({
     player,
-    polo,
+    cars: fleet,
     world,
     home: () => director.indoors,
     out: () => {
@@ -173,7 +203,15 @@ const director = new Director({
   scene,
   state,
   player,
-  car: polo,
+  car,
+  polo,
+  merc,
+  claim: () => {
+    state.merc.won = true;
+    merc.put(merc.home);
+    director.chat.sought = merc; // its beam shows the way for a while
+    director.chat.finding = 90;
+  },
   cats,
   dogs,
   robots,
@@ -236,7 +274,8 @@ const planOfMall = () =>
     director.mall.floor,
     screens.close,
   );
-const carOnMap = () => ({ x: polo.pos.x, z: polo.pos.z, yaw: polo.yaw, plate: PLATE });
+const mine = () => (state.merc.won ? fleet : [polo]),
+  carsOnMap = () => mine().map((c) => ({ ...spotOf(c), name: c.name, plate: c.plate }));
 input.listen({
   screens,
   director,
@@ -251,7 +290,7 @@ input.listen({
       screens.open(() =>
         director.mall.in
           ? planOfMall()
-          : ui.map((c) => map.full(c, player, PLACES, director.target, state.freed, director.blips(), carOnMap()), screens.close),
+          : ui.map((c) => map.full(c, player, PLACES, director.target, state.freed, director.blips(), carsOnMap()), screens.close),
       ),
   },
 });
@@ -272,6 +311,7 @@ function simulate(dt) {
   time += dt;
   const { mode } = screens;
   if (mode === 'play') input.lookWithKeys(dt);
+  radio.update(dt, player.driving && mode !== 'title' ? state.radio : 0, mode === 'pause');
   if (mode === 'play' || mode === 'panel') live(dt);
   if (mode !== 'pause') surroundings(dt);
   if (screens.mode === 'title') follow.showTitle(time);
@@ -279,7 +319,7 @@ function simulate(dt) {
   const titled = screens.mode === 'title';
   markers.update(time, player.pos, {
     goal: !titled && !director.mall.in && director.target,
-    car: director.chat.finding > 0 && polo.pos,
+    car: director.chat.finding > 0 && director.chat.sought?.pos,
     queue: !cafe.served && cafe.slot,
   });
   const { mall } = director;
@@ -314,6 +354,7 @@ function live(dt) {
     { x, z } = play ? input.move(player.aboard) : { x: 0, z: 0 },
     run = play && !!(input.sprint || input.down('ShiftLeft') || input.down('ShiftRight')),
     jump = play && !!input.down('Space');
+  pickCar();
   player.boost = runBoost(state) * (director.ops.inside && director.ops.run.has('move') ? 1.1 : 1);
   const canRun = state.energy > 5 && !director.hands.busy,
     { foot } = player.update(
@@ -326,7 +367,7 @@ function live(dt) {
       robots,
     );
   if (player.driving) carEvents();
-  else polo.idle(dt);
+  for (const c of fleet) if (c !== player.driving) c.idle(dt);
 
   if (foot && player.grounded) audio.step(player.v > 4);
   if (player.bump) {
@@ -334,10 +375,10 @@ function live(dt) {
     player.bump = 0;
   }
   audio.ride(player.riding ? player.v : 0);
-  audio.engine(!!player.driving, polo.v, polo.throttle);
+  audio.engine(!!player.driving, car.v, car.throttle);
   audio.siren(traffic.siren(player.pos));
-  audio.skid(player.driving ? polo.skid : 0, Math.abs(polo.v));
-  skid.update(dt, polo, sky.night, innerHeight * picture.dpr);
+  audio.skid(player.driving ? car.skid : 0, Math.abs(car.v));
+  skid.update(dt, car, sky.night, innerHeight * picture.dpr);
 
   const running = !player.aboard && player.v > 4;
   state.steps += player.steps;
@@ -375,19 +416,19 @@ function live(dt) {
 }
 
 function carEvents() {
-  if (signals.ran(polo)) {
+  if (signals.ran(car)) {
     director.trace(5);
     ui.toast('Kırmızıda geçtin. ZİFİR kamerası gördü.');
     director.trials.ranRed();
   }
-  if (polo.struck) {
+  if (car.struck) {
     audio.zap();
     director.trace(8);
-    ui.toast(`${polo.struck.id} kısa süre devre dışı`);
+    ui.toast(`${car.struck.id} kısa süre devre dışı`);
   }
-  if (polo.drifted) {
-    const { m, deg } = polo.drifted;
-    polo.drifted = null;
+  if (car.drifted) {
+    const { m, deg } = car.drifted;
+    car.drifted = null;
     state.mood = Math.min(100, state.mood + Math.min(6, m / 10));
     if (!director.trials.drifted(m, deg)) ui.toast(`Drift: ${m} m, ${deg}°`);
   }
@@ -398,16 +439,18 @@ function surroundings(dt) {
   const { mode } = screens,
     { pos } = player;
   signals.update(dt);
-  traffic.update(dt, pos, player.radius, player.driving ? [] : [polo.pos]);
-  polo.night = Math.max(sky.night, polo.floor < -1 ? 0.5 : 0);
-  polo.place();
-  garage.update(dt, pos, polo.pos);
-  homes.update(dt, pos, polo.pos);
+  traffic.update(dt, pos, player.radius, fleet.filter((c) => c !== player.driving).map((c) => c.pos));
+  for (const c of fleet) {
+    c.night = Math.max(sky.night, c.floor < -1 ? 0.5 : 0);
+    c.place();
+  }
+  garage.update(dt, pos, car.pos);
+  homes.update(dt, pos, car.pos);
   stage.grounds.update(time);
   stage.schutz.update(dt, [pos, ...cafe.list.filter((g) => g.state !== 'away' && g.state !== 'sit'), ...cast.crew.list, cast.ceyda]);
   crowd.update(dt, pos, state.coreDown ? 1 : 0.15 + state.freed.length * 0.18);
   taxis.update(dt, pos);
-  cast.update(dt, player, polo);
+  cast.update(dt, player, car);
   cafe.update(dt, pos, {
     hour: state.hour,
     busy: !!director.activity || mode === 'title',
@@ -442,13 +485,23 @@ function hud() {
   const { pos, scooter, driving } = player,
     goal = director.mall.in ? null : director.target,
     blips = director.blips();
-  ui.speed(driving ? polo.v : null, polo.fuel, TANK);
+  ui.speed(driving ? car.v : null, car.fuel, TANK);
+  const on = station(state.radio)?.name,
+    sound = !on ? 'kapalı' : radio.state === 'wait' ? `${on}, bağlanıyor` : radio.state === 'down' ? `${on}, yayına ulaşılamadı` : on;
+  ui.radio(driving ? `Radyo: ${sound}` : null);
+  if (driving)
+    car.m.dials.show({
+      kmh: Math.round(Math.abs(car.v) * 3.6),
+      fuel: car.fuel / TANK,
+      clock: `${String(Math.floor(state.hour)).padStart(2, '0')}:${String(Math.floor((state.hour % 1) * 6) * 10).padStart(2, '0')}`,
+      radio: on ?? 'Kapalı',
+    });
   ui.run(director.ops.hud, director.trials.hud);
   if (director.mall.in) mallMini(miniCanvas, player, cam.yaw, state.mall.screens);
   ui.hud(state, director.step, goal ? Math.hypot(goal.x - pos.x, goal.z - pos.z) : null, streetName());
   if (director.mall.in) return;
-  if (!driving) blips.push({ x: polo.pos.x, z: polo.pos.z, color: '#3d9be0', big: true });
-  else if (polo.fuel < 6) blips.push({ x: PLACES.fuel.x, z: PLACES.fuel.z, color: '#f6c400', big: true });
+  for (const c of mine()) if (c !== driving) blips.push({ x: c.pos.x, z: c.pos.z, color: '#3d9be0', big: true });
+  if (driving && car.fuel < 6) blips.push({ x: PLACES.fuel.x, z: PLACES.fuel.z, color: '#f6c400', big: true });
   if (state.scooter && !player.riding) blips.push({ x: scooter.position.x, z: scooter.position.z, color: '#f8f1e1' });
   map.mini(miniCanvas, player, cam.yaw, goal, blips);
 }
@@ -492,7 +545,7 @@ for (const r of robots.all) actors.add(r.root, { r: 2, y: 1.2, at: [16, 45], cel
 for (const c of cats) actors.add(c.root, { r: 0.6, y: 0.2, at: [7, 20], cells: [0.012, 0.025] });
 for (const q of dogs) actors.add(q.root, { r: 0.8, y: 0.4, at: [9, 26], cells: [0.014, 0.03] });
 for (const c of traffic.cars) if (c.m) actors.add(c.m.root, { r: 5, at: [20, 55], cells: [0.045, 0.1] });
-actors.add(polo.root, { r: 3, at: [16, 45], cells: [0.035, 0.08] });
+for (const c of fleet) actors.add(c.root, { r: 3, at: [16, 45], cells: [0.035, 0.08] });
 
 function draw() {
   if (window.VIEW) {
@@ -589,7 +642,7 @@ requestAnimationFrame(frame);
 
 if (debug)
   window.__game = {
-    ...{ state, store, rescue, screens, input, picture, cast, stage, lens, robots, takeover, player, polo, director, cam },
+    ...{ state, store, rescue, screens, input, picture, cast, stage, lens, robots, takeover, player, polo, merc, radio, follow, director, cam },
     ...{
       keys: input.keys,
       world,

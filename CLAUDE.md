@@ -35,6 +35,7 @@ Bots run in the browser on `/?debug`, for example `(await import('/tests/people.
 | `fuzz.js` | careless player: random keys, menus, places. Run after any change to input, panels or movement |
 | `playthrough.js` | the story from start to end, on `/?debug&fresh` |
 | `people.js`, `drive.js`, `desk.js` | talks, queue, whole menu, `dogs()`, `friends()`; car, petrol, car park, drift; every chair, laptop, coding |
+| `car.js` | `cars()`: every camera in both cars, feet, hands on the wheel; `radio()`: each station's live stream, needs the internet |
 | `garage.js` | `garage(runs, seed)`: reckless driving and walking in the car park; every number but `runs` must be 0 |
 | `crew.js` | `ceyda()`: every topic; `host(minutes)`: her rounds, and that she comes to you; `crew(minutes)`: cups, ashtrays, the question at your table, nobody in the furniture |
 | `phone.js` | `phone()`: out while hacking, back in the pocket, and both hands as they were |
@@ -95,6 +96,9 @@ On `/?debug`, `window.__game` has every part of the running game. `__game.step(s
 | The waving Turkish flag | `src/world/flag.js`, placed in `mall.js`; same wind as the trees |
 | Trees / grass / ground | `src/world/plants.js` / `grass.js` / `ground.js` |
 | Cars: shape / paint / parts / driving | `src/world/carSpecs.js` / `carPaint.js` / `cars.js` / `src/actors/car.js`, `src/core/tyres.js` |
+| The player's two cars | `MY_CARS` and `VIEWS` in `src/data/places.js`, `buildCar(type)` and `FIT` in `cars.js`, the Mercedes' picture in `mercPaint.js`, its displays in `dials.js`. `director.car` is the one in use, `useCar()` in `main.js` switches it and hands over the headlights. Won in `win()` in `src/game/mall.js` |
+| Cameras while driving | `MOUNTS` and `mounted()` in `src/app/followCamera.js` |
+| Car radio | `src/data/radio.js` (real stations and their streams: ask the owner before changing the list), `src/core/radio.js` (its own audio element, off by default) |
 | Light, shadows, bloom | `src/core/post.js`, `src/world/sky.js` |
 | HUD / menus / panels during play | `src/ui/ui.js` / `menus.js` / `playPanels.js` |
 

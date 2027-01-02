@@ -112,17 +112,17 @@ export function buildSpots(d) {
         d.audio.click();
       },
     },
-    {
-      ...d.car.home,
+    ...[d.polo, d.merc].map((c) => ({
+      ...c.home,
       r: 3.4,
-      text: () => 'Polo’mu buraya getir',
-      on: () => d.car.dist(d.car.home.x, d.car.home.z) > 6,
+      text: () => c.fetch,
+      on: () => (c !== d.merc || s.merc.won) && c.dist(c.home.x, c.home.z) > 6,
       act: () => {
-        d.car.put(d.car.home);
+        c.put(c.home);
         d.audio.click();
         d.save();
       },
-    },
+    })),
     {
       ...front(PLACES.teyze, 0.9),
       r: 1.9,

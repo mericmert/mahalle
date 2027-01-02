@@ -4,19 +4,20 @@
  */
 export class Rescue {
   /** home: is the player in the flat or the mall, which look after themselves? out: leave those. */
-  constructor({ player, polo, world, home = () => false, out = () => {}, tell }) {
-    Object.assign(this, { player, polo, world, home, out, tell });
+  constructor({ player, cars, world, home = () => false, out = () => {}, tell }) {
+    Object.assign(this, { player, cars, world, home, out, tell });
     this.good = null;
     this.t = 0;
     this.stuck = 0;
     this.errors = [];
   }
   update(dt) {
-    const { player: p, polo, world } = this,
+    const { player: p, cars, world } = this,
       ok = (v) => Number.isFinite(v.x) && Number.isFinite(v.y) && Number.isFinite(v.z);
-    if (!ok(polo.pos) || !Number.isFinite(polo.yaw)) {
-      if (p.driving) p.leave();
-      polo.put(polo.home);
+    for (const c of cars) {
+      if (ok(c.pos) && Number.isFinite(c.yaw)) continue;
+      if (p.driving === c) p.leave();
+      c.put(c.home);
     }
     if (!ok(p.pos) || !Number.isFinite(p.yaw + p.v) || p.pos.y < -7 || (p.pos.y > 60 && !this.home()))
       return this.back(`position ${p.pos.x}, ${p.pos.y}, ${p.pos.z}`);
@@ -36,7 +37,7 @@ export class Rescue {
   /** `why` is for tests: every rescue except the player's own request points to a bug. */
   back(why = '') {
     const { player: p } = this,
-      q = this.good ?? this.polo.home;
+      q = this.good ?? this.cars[0].home;
     this.stuck = 0;
     this.out();
     if (p.driving) p.leave();

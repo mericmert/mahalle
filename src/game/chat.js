@@ -241,9 +241,12 @@ export class Chat {
   // ---- Car finder --------------------------------------------------------
   find() {
     const d = this.d,
-      c = d.car,
       p = d.p.pos;
     if (d.p.driving) return d.ui.toast('Zaten arabandasın');
+    // The nearer car; asked again while its beam is up, the other one
+    if (this.finding > 0 && d.s.merc.won) this.sought = this.sought === d.polo ? d.merc : d.polo;
+    else this.sought = d.car;
+    const c = this.sought;
     const dx = c.pos.x - p.x,
       dz = c.pos.z - p.z,
       far = Math.hypot(dx, dz),
@@ -252,15 +255,16 @@ export class Chat {
     c.blink = 4;
     for (const t of [0, 0.22]) d.audio.tone(900, 880, 0.12, 0.1 / (1 + far / 40), 'square', t + Math.min(1, far / 340));
     d.ui.toast(
-      `Polo ${Math.round(far)} m uzakta, ${Math.abs(a) < 0.6 ? 'tam karşında' : Math.abs(a) > 2.5 ? 'arkanda' : a > 0 ? 'solunda' : 'sağında'}`,
+      `${c.name} ${Math.round(far)} m uzakta, ${Math.abs(a) < 0.6 ? 'tam karşında' : Math.abs(a) > 2.5 ? 'arkanda' : a > 0 ? 'solunda' : 'sağında'}`,
       true,
     );
   }
   update(dt) {
     const d = this.d,
-      c = d.car;
-    c.blink = Math.max(0, c.blink - dt);
-    this.finding = d.p.driving || (this.finding > 0 && c.dist(d.p.pos.x, d.p.pos.z) < 3) ? 0 : Math.max(0, this.finding - dt);
+      c = d.car,
+      q = (this.sought ??= c);
+    for (const k of [d.polo, d.merc]) k.blink = Math.max(0, k.blink - dt);
+    this.finding = d.p.driving || (this.finding > 0 && q.dist(d.p.pos.x, d.p.pos.z) < 3) ? 0 : Math.max(0, this.finding - dt);
     if (d.p.driving) {
       const f = c.fuel;
       if (f <= 0 && this.warned > 0) {
@@ -275,7 +279,7 @@ export class Chat {
   warn(k) {
     const d = this.d;
     d.audio.tone(660, 660, 0.15, 0.1);
-    d.ui.say('Polo', FUEL[k], 6);
+    d.ui.say(d.car.name, FUEL[k], 6);
     d.voice.say([['deck', FUEL[k]]]);
   }
 }

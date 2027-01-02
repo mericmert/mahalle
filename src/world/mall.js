@@ -484,12 +484,14 @@ export function buildMall(list, net, world) {
   }
 
   streetSide(root, M, net, world, solid, park);
-  const [px, pz] = SE.at(-4, 16.8);
+  const [px, pz] = SE.at(-4, 16.8),
+    [vx, vz] = SE.at(4.6, 16.8);
   return {
     root,
     glows,
     parked,
     polo: { x: px, z: pz, yaw: SE.yaw - Math.PI / 2 },
+    valet: { x: vx, z: vz, yaw: SE.yaw - Math.PI / 2 }, // in front of the valet booth
     firs: root.userData.firs ?? [],
     noPlant: [
       courtEdge,

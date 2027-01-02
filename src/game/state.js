@@ -41,6 +41,9 @@ export function freshState() {
     car: null,
     drove: false,
     fuel: 14,
+    merc: { won: false, at: null, fuel: 26 }, // the car from the mall: where it stands, once it is yours
+    radio: 0, // station in the car, 0 for off: nothing is fetched from the internet before you choose one
+    view: 0, // camera while driving, see VIEWS
     orders: 0,
     treatDay: null,
     simitDay: null,
@@ -124,7 +127,10 @@ function repair(s) {
   s.hero = { woman: s.hero.woman === true, blonde: s.hero.blonde === true };
   s.hour = ((s.hour % 24) + 24) % 24;
   s.habits = s.habits.filter((h) => h && typeof h.text === 'string').slice(0, MAX_HABITS);
-  if (s.car && !['x', 'z', 'yaw'].every((k) => Number.isFinite(s.car[k]))) s.car = null;
+  const placed = (q) => (q && ['x', 'z', 'yaw'].every((k) => Number.isFinite(q[k])) ? q : null);
+  s.car = placed(s.car);
+  s.merc = { won: s.merc.won === true, at: placed(s.merc.at), fuel: Number.isFinite(s.merc.fuel) ? Math.max(0, s.merc.fuel) : 26 };
+  for (const k of ['radio', 'view']) s[k] = Math.min(4 + (k === 'radio'), Math.max(0, Math.floor(s[k])));
   return s;
 }
 

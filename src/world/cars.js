@@ -6,8 +6,10 @@ import { part, fuse, box, cyl } from '../core/geo.js';
 import { mergeGeometries } from '../../vendor/three/utils/BufferGeometryUtils.js';
 
 import { textSign } from './textures.js';
-import { POLO, SEDAN, VAN } from './carSpecs.js';
+import { POLO, MERC, SEDAN, VAN } from './carSpecs.js';
 import { H0, drawPolo, drawPlain } from './carPaint.js';
+import { drawMerc } from './mercPaint.js';
+import { Dials } from './dials.js';
 
 function field(s) {
   const plane = ([[z0, y0], [z1, y1]], sign) => {
@@ -24,7 +26,8 @@ function field(s) {
     zf = s.axles[0],
     zr = s.axles[1],
     low = s.screen[0][1] - 0.13,
-    hw = s.W / 2;
+    hw = s.W / 2,
+    [sy, sz] = s.spoiler ?? [];
   return (x, y, z) => {
     const ax = Math.abs(x),
       u = ax / hw,
@@ -47,7 +50,7 @@ function field(s) {
     g = smax(g, back(y, z) + 0.03 * c2, 0.05);
     g = smax(g, low - y, 0.02);
     d = smin(d, g, 0.03);
-    if (s.spoiler) d = smin(d, rbox(x, y + (z + 1.7) * -0.12, z, 0, 1.352 - 0.03 * c2, -1.69, 0.52, 0.026, 0.13, 0.024), 0.05);
+    if (s.spoiler) d = smin(d, rbox(x, y + (z - sz) * -0.12, z, 0, sy - 0.03 * c2, sz, 0.52, 0.026, 0.13, 0.024), 0.05);
     return d;
   };
 }
@@ -103,7 +106,7 @@ function skin(sheets, s, { glass = false, solid = false, color = 0xffffff } = {}
       .replace(
         '#include <common>',
         `#include <common>
-      varying vec3 vO, vN; uniform sampler2D sa, sd, fa, fd, ra, rd; uniform vec4 rS, rF, ax; uniform float lampF, lampR; float carK, carH;
+      varying vec3 vO, vN; uniform sampler2D sa, sd, fa, fd, ra, rd; uniform vec4 rS, rF, ax; uniform float lampF, lampR; float carK, carH, carE = 0.;
       vec3 carBump(vec3 p, vec3 n, float h, float face){ vec3 X = dFdx(p), Y = dFdy(p), a = cross(Y, n), b = cross(n, X); float d = dot(X, a) * face; vec3 g = sign(d) * (dFdx(h) * a + dFdy(h) * b); return normalize(n - clamp(g / max(abs(d), 1e-9), -1.5, 1.5)); }`,
       )
       .replace(
@@ -117,7 +120,7 @@ function skin(sheets, s, { glass = false, solid = false, color = 0xffffff } = {}
           ? 'float cut = smoothstep(-.5, .5, (D.r - .5) / max(fwidth(D.r), .001)); if (cut < .02) discard; diffuseColor.a = (sid && vO.z < -.2 || !fro ? .84 : .42) * cut; carK = 0.; carH = 0.;'
           : solid
             ? 'carK = D.g; carH = D.b; diffuseColor.rgb = mix(A.rgb, diffuseColor.rgb * A.rgb, 1. - step(.12, carK)); if (D.r > .5) { diffuseColor.rgb = vec3(.012); carK = .5 + .25; }'
-            : `diffuseColor.a = smoothstep(-.5, .5, (.5 - D.r) / max(fwidth(D.r), .001)); if (diffuseColor.a < .02) discard; carK = D.g; carH = D.b; float paint = 1. - step(.12, carK); diffuseColor.rgb = mix(A.rgb, diffuseColor.rgb * A.rgb, paint);
+            : `diffuseColor.a = smoothstep(-.5, .5, (.5 - D.r) / max(fwidth(D.r), .001)); if (diffuseColor.a < .02) discard; carK = D.g; carH = D.b; carE = step(.28, fwidth(carK)); float paint = max(1. - step(.12, carK), carE); diffuseColor.rgb = mix(A.rgb, diffuseColor.rgb * A.rgb, paint);
       if (!gl_FrontFacing) { diffuseColor.rgb = vec3(.035); carK = 1.; }`
       }`,
       );
@@ -127,7 +130,7 @@ function skin(sheets, s, { glass = false, solid = false, color = 0xffffff } = {}
           '#include <roughnessmap_fragment>',
           'float roughnessFactor = carK < .12 ? roughness : carK < .38 ? .06 : carK < .62 ? .14 : carK < .87 ? .08 : .62;',
         )
-        .replace('#include <metalnessmap_fragment>', 'float metalnessFactor = carK > .38 && carK < .62 ? 1. : 0.;')
+        .replace('#include <metalnessmap_fragment>', 'float metalnessFactor = carK > .38 && carK < .62 && carE < .5 ? 1. : 0.;')
         .replace(
           '#include <normal_fragment_maps>',
           '#include <normal_fragment_maps>\n normal = carBump(-vViewPosition, normal, carH * .016, gl_FrontFacing ? 1. : -1.);',
@@ -147,7 +150,8 @@ function skin(sheets, s, { glass = false, solid = false, color = 0xffffff } = {}
 }
 
 // ---- Wheels ----
-export function wheelGeo(R = 0.311, W = 0.195, rim = 0.212, fine = true) {
+/** pairs: spokes stand two by two, as on the Polo; otherwise ten alike. */
+export function wheelGeo(R = 0.311, W = 0.195, rim = 0.212, fine = true, pairs = true) {
   const n = fine ? 64 : 28,
     h = W / 2,
     P = [
@@ -191,9 +195,9 @@ export function wheelGeo(R = 0.311, W = 0.195, rim = 0.212, fine = true) {
     ];
   for (let i = 0; i < 10; i++) {
     // five pairs of turned blades, as on the photographed car
-    const a = Math.floor(i / 2) * Math.PI * 0.4 + (i % 2 ? 0.3 : -0.3),
+    const a = pairs ? Math.floor(i / 2) * Math.PI * 0.4 + (i % 2 ? 0.3 : -0.3) : i * Math.PI * 0.2,
       sh = new THREE.Shape(),
-      lean = i % 2 ? 1 : -1;
+      lean = pairs ? (i % 2 ? 1 : -1) : 0.4;
     sh.moveTo(0.05, -0.011);
     sh.lineTo(0.12, -0.018 + lean * 0.006);
     sh.lineTo(rim - 0.012, -0.027 + lean * 0.016);
@@ -223,7 +227,7 @@ export function wheelGeo(R = 0.311, W = 0.195, rim = 0.212, fine = true) {
   return { tyre: turn(tyre), dark: turn(fuse(dark)), metal: turn(fuse(metal)) }; // outer face looks to +x
 }
 
-const SPECS = { polo: POLO, sedan: SEDAN, van: VAN, police: SEDAN, ambulance: VAN },
+const SPECS = { polo: POLO, merc: MERC, sedan: SEDAN, van: VAN, police: SEDAN, ambulance: VAN },
   drawn = {};
 /** Smooth shell and drawn elevations for one car type. */
 export function carKit(type, step, px) {
@@ -232,20 +236,53 @@ export function carKit(type, step, px) {
     L = s.L / 2 + 0.06,
     W = s.W / 2 + 0.05,
     geo = mesh(f, [-W, 0.1, -L], [W, s.H + 0.06, L], step, { walk: 4 });
-  const sheets = (drawn[type] ??= (type === 'polo' ? drawPolo(px) : drawPlain(s, type, px)).map((q) =>
+  const sheets = (drawn[type] ??= (type === 'polo' ? drawPolo(px) : type === 'merc' ? drawMerc(px) : drawPlain(s, type, px)).map((q) =>
     Object.assign(q, { maps: q.tex() }),
   ));
   return { s, geo, sheets, skin: (o) => skin(sheets, s, o) };
 }
 
-/** The player's car: body, glass, cabin, four wheels that roll and steer, working lights. */
-export function buildPolo() {
-  const kit = carKit('polo', 0.026, 1000),
-    s = POLO,
+/** What differs between the player's cars, besides the shape: dx and dz move the mirrors, handles are [z, y] each. */
+const FIT = {
+  polo: {
+    px: 1000,
+    paint: 0xf3f4f5,
+    dx: 0,
+    dz: 0,
+    rail: 0.888,
+    handles: [
+      [-0.115, 0.811],
+      [-1.0, 0.846],
+    ],
+    fin: [1.4, -1.34],
+    seats: 0x26282c,
+    wheel: [0.195, 0.212],
+  },
+  merc: {
+    px: 800,
+    paint: 0x6e070e,
+    dx: 0.022,
+    dz: 0.06,
+    rail: 0.908,
+    handles: [
+      [-0.1, 0.8],
+      [-1.06, 0.825],
+    ],
+    fin: [1.398, -1.32],
+    seats: 0x5b3a28,
+    wheel: [0.215, 0.232],
+  },
+};
+/** A car of the player's: body, glass, cabin, four wheels that roll and steer, working lights. */
+export function buildCar(type = 'polo') {
+  const fit = FIT[type],
+    kit = carKit(type, 0.026, fit.px),
+    s = kit.s,
+    { dx, dz, rail } = fit,
     root = new THREE.Group(),
     body = new THREE.Group();
   root.add(body);
-  const paint = kit.skin({ color: 0xf3f4f5 }),
+  const paint = kit.skin({ color: fit.paint }),
     glass = kit.skin({ glass: true }),
     shell = new THREE.Mesh(kit.geo, paint),
     pane = new THREE.Mesh(kit.geo, glass);
@@ -258,7 +295,7 @@ export function buildPolo() {
     parent.add(q);
     return q;
   };
-  const white = new THREE.MeshPhysicalMaterial({ color: 0xf3f4f5, roughness: 0.4, clearcoat: 1, clearcoatRoughness: 0.04 }),
+  const white = new THREE.MeshPhysicalMaterial({ color: fit.paint, roughness: 0.4, clearcoat: 1, clearcoatRoughness: 0.04 }),
     black = new THREE.MeshStandardMaterial({ color: 0x17191b, roughness: 0.55 }),
     cloth = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.92 });
   // Mirrors, handles, aerial, underbody
@@ -296,6 +333,10 @@ export function buildPolo() {
         ),
       ),
     );
+  for (const g of [mirror, stalk]) {
+    const p = g.attributes.position;
+    for (let i = 0; i < p.count; i++) p.setXYZ(i, p.getX(i) + Math.sign(p.getX(i)) * dx, p.getY(i), p.getZ(i) + dz);
+  }
   add(mirror, white);
   add(stalk, black);
   for (const q of [1, -1]) {
@@ -303,30 +344,28 @@ export function buildPolo() {
       new THREE.PlaneGeometry(0.17, 0.11),
       new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.02, metalness: 1 }),
     );
-    g.position.set(q * 0.945, 1.015, 0.6265);
+    g.position.set(q * (0.945 + dx), 1.015, 0.6265 + dz);
     g.rotation.y = Math.PI;
     body.add(g);
   }
   const handles = [];
   for (const q of [1, -1])
-    for (const [z, y] of [
-      [-0.115, 0.811],
-      [-1.0, 0.846],
-    ])
+    for (const [z, y] of fit.handles)
       handles.push(
         mesh(
-          (x, yy, zz) => limb(x, yy, zz, [q * 0.888, y, z - 0.085], [q * 0.888, y + 0.004, z + 0.085], 0.0135, 0.0125),
-          [q * 0.888 - 0.03, y - 0.03, z - 0.12],
-          [q * 0.888 + 0.03, y + 0.03, z + 0.12],
+          (x, yy, zz) => limb(x, yy, zz, [q * rail, y, z - 0.085], [q * rail, y + 0.004, z + 0.085], 0.0135, 0.0125),
+          [q * rail - 0.03, y - 0.03, z - 0.12],
+          [q * rail + 0.03, y + 0.03, z + 0.12],
           0.008,
         ),
       );
   add(mergeGeometries(handles), white);
+  const [finY, finZ] = fit.fin;
   add(
     mesh(
-      (x, y, z) => smax(ellipsoid(x, y, z - (y - 1.4) * -0.9, 0, 1.4, -1.34, 0.019, 0.062, 0.075), 1.39 - y, 0.01),
-      [-0.05, 1.38, -1.4],
-      [0.05, 1.5, -1.16],
+      (x, y, z) => smax(ellipsoid(x, y, z - (y - finY) * -0.9, 0, finY, finZ, 0.019, 0.062, 0.075), finY - 0.01 - y, 0.01),
+      [-0.05, finY - 0.02, finZ - 0.06],
+      [0.05, finY + 0.1, finZ + 0.18],
       0.01,
     ),
     white,
@@ -362,7 +401,7 @@ export function buildPolo() {
           [x + w + 0.05, 1.15, z + 0.4],
           0.03,
         ),
-        0x26282c,
+        fit.seats,
       ]);
   seat(0.36, -0.2, 0.25);
   seat(-0.36, -0.2, 0.25);
@@ -375,7 +414,7 @@ export function buildPolo() {
         [x + 0.16, 1.3, -0.48],
         0.02,
       ),
-      0x202226,
+      fit.seats,
     ]);
   C.push([
     mesh(
@@ -398,12 +437,31 @@ export function buildPolo() {
   const tint = C.map(([g, c]) => part(g, c));
   tint.push(
     part(box(1.5, 0.05, 2.7), 0x141517, { p: [0, 0.27, -0.35] }),
-    part(box(0.235, 0.13, 0.012), 0x0a1622, { p: [0, 0.9, 0.53], r: [-0.18, 0, 0] }),
+    part(box(0.25, 0.115, 0.014), 0x0b0c0e, { p: [0, 0.906, 0.53], r: [0.18, 0, 0] }),
+    // Hood over the instruments, air vents, rear-view mirror, pedals
+    part(box(type === 'merc' ? 0.66 : 0.3, 0.014, 0.1), 0x111214, { p: [type === 'merc' ? 0.17 : 0.36, type === 'merc' ? 1.042 : 1.02, 0.55] }),
+    part(box(type === 'merc' ? 0.64 : 0.27, 0.13, 0.03), 0x0b0c0e, { p: [type === 'merc' ? 0.17 : 0.36, 0.965, 0.52], r: [type === 'merc' ? 0.12 : 0.25, 0, 0] }),
+    ...[0.62, -0.17, -0.62].map((x) => part(box(0.13, 0.05, 0.012), 0x3b3f44, { p: [x, 0.9, 0.538] })),
+    part(box(0.25, 0.065, 0.02), 0x0c0d0f, { p: [0, 1.31, 0.33], r: [-0.12, 0, 0] }),
+    part(box(0.02, 0.07, 0.02), 0x0c0d0f, { p: [0, 1.36, 0.34] }),
+    // The bulkhead and the sides of the footwell, or the road would show through; the steering column
+    part(box(1.52, 0.6, 0.02), 0x0e0f10, { p: [0, 0.56, 0.84] }),
+    ...[0.77, -0.77].map((x) => part(box(0.02, 0.56, 0.62), 0x0e0f10, { p: [x, 0.56, 0.54] })),
+    part(cyl(0.03, 0.036, 0.4, 16), 0x0e0f10, { p: [0.36, 0.865, 0.37], r: [Math.PI / 2 + 0.3, 0, 0] }),
+    ...[0.28, 0.43].map((x) => part(box(0.06, 0.09, 0.012), 0x55595d, { p: [x, 0.37, 0.66], r: [0.7, 0, 0] })),
   );
+  const mirrorGlass = new THREE.Mesh(
+    new THREE.PlaneGeometry(0.235, 0.05),
+    new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.04, metalness: 1 }),
+  );
+  mirrorGlass.position.set(0, 1.31, 0.3185);
+  mirrorGlass.rotation.set(0.12, Math.PI, 0, 'YXZ');
+  const dials = new Dials(type === 'merc');
+  body.add(mirrorGlass, ...dials.parts);
   add(fuse(tint), cloth).castShadow = false;
   const wheelRim = new THREE.Group();
-  wheelRim.position.set(0.36, 0.89, 0.42);
-  wheelRim.rotation.x = -0.42;
+  wheelRim.position.set(0.36, 0.93, 0.2);
+  wheelRim.rotation.x = 0.4;
   body.add(wheelRim);
   add(
     fuse([
@@ -416,7 +474,7 @@ export function buildPolo() {
     wheelRim,
   );
   // Wheels
-  const parts = wheelGeo(s.wheel),
+  const parts = wheelGeo(s.wheel, ...fit.wheel, true, type === 'polo'),
     rubber = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.88 }),
     gloss = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.35, metalness: 0.3 }),
     alloy = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.22, metalness: 0.95 });
@@ -445,7 +503,8 @@ export function buildPolo() {
   const blob = new THREE.Mesh(...contactShadow(s.W, s.L));
   blob.renderOrder = 8;
   root.add(blob);
-  const beams = [0].map((x) => {
+  // One pair of headlights for both cars: the one in use wears them, because every light costs time in every picture
+  const beams = (type === 'polo' ? [0] : []).map((x) => {
     const l = new THREE.SpotLight(0xfff4e2, 0, 42, 0.62, 0.7, 1.3);
     l.position.set(x, 0.68, 2);
     l.target.position.set(x * 1.3, 0, 14);
@@ -463,6 +522,7 @@ export function buildPolo() {
     paint,
     glass,
     beams,
+    dials,
     u: paint.userData.u,
     spec: s,
   };

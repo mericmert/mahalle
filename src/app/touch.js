@@ -1,5 +1,6 @@
 import { HANDHELD } from '../core/device.js';
 import { $, el } from '../ui/dom.js';
+import { station } from '../data/radio.js';
 
 const REACH = 52, // pixels from the middle of the stick to its rim
   DEAD = 0.16, // share of REACH that does nothing
@@ -42,6 +43,8 @@ export class Touch {
     this.pad = el('div', { id: 'pad' }, this.knob);
     this.hack = button('Hackle', press('KeyR'));
     this.horn = button('Korna', press('KeyH'));
+    this.radio = button('Radyo', press('KeyT'));
+    this.view = button('Kamera', press('KeyV'));
     this.run = button('Koş', () => (input.sprint = !input.sprint));
     let up; // a quick tap can begin and end between two frames, so letting go waits a little
     this.jump = button('Zıpla', () => {
@@ -57,9 +60,10 @@ export class Touch {
       el(
         'div',
         { id: 'chips' },
-        button('Günlük', press('KeyJ')),
-        button('Cihaz', press('KeyK')),
-        button('Operasyon', press('KeyO')),
+        this.radio,
+        this.view,
+        // While driving, the radio and the camera stand here instead
+        ...(this.walking = [button('Günlük', press('KeyJ')), button('Cihaz', press('KeyK')), button('Operasyon', press('KeyO'))]),
         button('Menü', () => this.screens.mode === 'play' && this.pause()),
       ),
       el('div', { id: 'thumb' }, this.hack, this.horn, this.run, this.jump),
@@ -184,7 +188,9 @@ export class Touch {
     if (!play) return;
     const target = !p.aboard && (d.target_ || d.wheels);
     this.hack.hidden = !target;
-    this.horn.hidden = !p.driving;
+    this.horn.hidden = this.radio.hidden = this.view.hidden = !p.driving;
+    for (const b of this.walking) b.hidden = !!p.driving;
+    this.label(this.radio, station(d.s.radio)?.name ?? 'Radyo');
     this.jump.hidden = p.riding;
     this.label(this.hack, d.target_ ? 'Hackle' : 'Durdur');
     this.label(this.run, p.aboard ? 'Hızlı' : 'Koş');

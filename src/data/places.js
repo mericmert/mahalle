@@ -211,3 +211,10 @@ export const STATION = {
   ],
 };
 export const PLATE = '41 BM 789';
+/** The player's cars. pace: top speed against the Polo's. The Mercedes and its plate are invented: it is won in the mall. */
+export const MY_CARS = {
+  polo: { name: 'Polo', board: 'Polo’ya bin', fetch: 'Polo’mu buraya getir', plate: PLATE, pace: 1 },
+  merc: { name: 'Mercedes', board: 'Mercedes’e bin', fetch: 'Mercedes’imi buraya getir', plate: '34 MHL 200', pace: 1.12 },
+};
+/** Cameras while driving; the number is `state.view`. What each does is in followCamera.js. */
+export const VIEWS = ['Arkadan', 'Uzaktan', 'Araç içi', 'Kaput', 'Yol seviyesi'];

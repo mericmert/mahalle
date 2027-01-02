@@ -166,9 +166,10 @@ export const SCREENS = [-1, 0, 1, 2].map((f) => ({
   id: `ekran${f}`,
 }));
 
-/** Cars on show: the raffle car on its red stand and two in the showroom. */
+/** The raffle car on its red stand: a Mercedes the player can win (see `win` in src/game/mall.js). */
+export const PRIZE = { x: -28, z: 0, f: -1, yaw: 0.6 };
+/** Cars on show in the showroom. */
 export const CARS = [
-  { x: -28, z: 0, f: -1, up: 0.14, yaw: 0.6, color: 0xb3141b },
   ...UNITS.filter((u) => u.kind === 'cars').flatMap((u) =>
     [-5.4, 5.4].map((x, i) => ({
       ...unitAt(u, x, -3.5),

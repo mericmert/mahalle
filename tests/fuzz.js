@@ -20,6 +20,7 @@ const KEYS = [
   'KeyC',
   'KeyX',
   'KeyV',
+  'KeyT',
   'KeyB',
   'KeyH',
   'KeyJ',
@@ -69,6 +70,7 @@ export async function fuzz(rounds = 400, seed = 1) {
     PLACES.home,
     { x: 34, z: -74 },
     g.polo.home,
+    g.merc.home,
     g.player.scooter.position,
     { x: -60, z: -30 },
     { x: 150, z: -200 },
@@ -104,7 +106,8 @@ export async function fuzz(rounds = 400, seed = 1) {
         what.push('teleport');
       }
       if (r() < 0.05 && g.mode === 'play' && !p.aboard && p.mode === 'walk' && !g.director.home.in) {
-        p.teleport(g.polo.pos.x + 1.9, g.polo.pos.z, 0);
+        const c = s.merc.won && r() < 0.5 ? g.merc : g.polo;
+        p.teleport(c.pos.x + 1.9, c.pos.z, 0);
         g.step(0.1);
         key('keydown', 'KeyF');
         key('keyup', 'KeyF');
@@ -116,6 +119,7 @@ export async function fuzz(rounds = 400, seed = 1) {
         what.push('Escape');
       }
       if (i === 5) s.scooter = true;
+      if (i === 9 && !s.merc.won) g.director.claim();
       if (r() < 0.05) s.hour = r() * 24;
       if (r() < 0.03) s.energy = r() * 100;
       if (r() < 0.03) s.sparks += 1;
@@ -167,7 +171,7 @@ export async function fuzz(rounds = 400, seed = 1) {
     numbers(s);
     for (const k of ['x', 'y', 'z']) {
       if (!Number.isFinite(q[k])) bad(`player.${k}`, at);
-      if (!Number.isFinite(g.polo.pos[k])) bad(`car.${k}`, at);
+      for (const c of [g.polo, g.merc]) if (!Number.isFinite(c.pos[k])) bad(`car.${k}`, at);
       if (!Number.isFinite(g.camera.position[k])) bad(`camera.${k}`, at);
     }
     if (!p.aboard && p.mode === 'walk' && g.world.blocked(q.x, q.z, 0, q.y + 0.4) && q.y > -0.5)

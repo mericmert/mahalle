@@ -1,4 +1,5 @@
-import { PLACES, CATS } from '../data/places.js';
+import { PLACES, CATS, VIEWS } from '../data/places.js';
+import { STATIONS, station } from '../data/radio.js';
 import { SAFEHOUSE } from '../data/takeover.js';
 import { reward, completeHabit, undoHabit, addHabit, renameHabit, removeHabit } from './state.js';
 import { KINDS, powerLevel, setKind } from './powers.js';
@@ -207,7 +208,7 @@ export class Director {
         this.near = { text: () => 'Konuş', act: () => this.chat.passer(q ?? w ?? g, q ? 'passer' : w ? 'crew' : 'guest') };
     }
     if (this.near) this.ui.prompt('E', this.near.text());
-    else if (this.canDrive) this.ui.prompt('E', 'Polo’ya bin');
+    else if (this.canDrive) this.ui.prompt('E', this.car.board);
     else if (this.canMount) this.ui.prompt('E', 'Scooter’a bin');
     else if (this.p.driving) {
       if (Math.abs(this.p.v) < 1.5) this.ui.prompt('E', 'Arabadan in');
@@ -235,7 +236,8 @@ export class Director {
   key(code) {
     if (code === 'KeyE') this.interact();
     else if (code === 'KeyX') this.hands.any();
-    else if (code === 'KeyV') this.hands.use('L');
+    else if (code === 'KeyV') this.p.driving ? this.nextView() : this.hands.use('L');
+    else if (code === 'KeyT') this.nextStation();
     else if (code === 'KeyB') this.chat.find();
     else if (code === 'KeyF') this.toggleScooter();
     else if (code === 'KeyQ') this.scan();
@@ -359,6 +361,20 @@ export class Director {
     const n = this.robots.noise(this.p.pos.x, this.p.pos.z, 18);
     if (n) this.trace(3);
   }
+  /** The next camera while driving. */
+  nextView() {
+    this.s.view = (this.s.view + 1) % VIEWS.length;
+    this.ui.toast(`Kamera: ${VIEWS[this.s.view]}`);
+  }
+  /** The next station; after the last one the radio is off. */
+  nextStation() {
+    if (!this.p.driving) return;
+    const { s } = this;
+    s.radio = (s.radio + 1) % (STATIONS.length + 1);
+    this.audio.click();
+    this.ui.toast(s.radio ? `Radyo: ${station(s.radio).name}` : 'Radyo kapalı');
+    this.save();
+  }
   toggleScooter() {
     if (this.activity || this.crouch || this.desk.chair) return;
     if (this.p.driving) {
@@ -373,7 +389,7 @@ export class Director {
       this.audio.door();
       if (!this.s.drove) {
         this.s.drove = true;
-        this.ui.toast('W S gaz ve fren, A D direksiyon, Boşluk el freni. İnmek için durup E’ye bas.');
+        this.ui.toast('W S gaz ve fren, A D direksiyon, Boşluk el freni. T radyo, V kamera. İnmek için durup E’ye bas.');
       }
       return;
     }

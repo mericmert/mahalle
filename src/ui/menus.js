@@ -19,8 +19,8 @@ const MORE = [
   ['Q', 'Duvarların arkasını tara'],
   ['1 2 3', 'Oyala, dondur, karart'],
   ['K', 'Cihaz ve dükkân: geliştirmeler, Polo, ev'],
-  ['B', 'Arabam nerede'],
-  ['Arabada', 'Shift hızlı, H korna. Drift: hızlıyken dön ve Boşluk’a kısaca bas'],
+  ['B', 'Arabam nerede; iki araban varsa bir daha basınca öbürü'],
+  ['Arabada', 'T radyo, V kamera, Shift hızlı, H korna. Drift: hızlıyken dön ve Boşluk’a kısaca bas'],
   ['F, R, V', 'E’yi beklemeden bin ya da in, robot ya da araç hackle, yiyecekten ısır'],
   ['Ok tuşları', 'Fare yerine etrafa bak'],
 ];
@@ -29,6 +29,7 @@ const FINGERS = [
   ['Sağ başparmak', 'Kaydır: etrafa bak. İki parmakla yakınlaş, uzaklaş'],
   ['Çıkan düğme', 'Ne yazıyorsa onu yapar: konuş, sipariş ver, bin, in'],
   ['Koş, Hızlı', 'Bir dokunuş açar, bir dokunuş kapatır'],
+  ['Radyo, Kamera', 'Arabada yukarıda: her dokunuş sıradakine geçer'],
   ['El freni', 'Hızlıyken dön ve kısaca dokun: drift'],
   ['Hackle', 'Önündeki robot için. Araçlarda Durdur yazar'],
   ['Elindeki', 'Adına dokun: bir yudum ya da bir ısırık'],
@@ -507,7 +508,7 @@ export const menus = {
               'background:#f2a541;border:2px solid #4b3310;border-radius:50%;width:16px',
               'Yer tutucu: oyundaki noktalar ve insanlar. Kaffee Schütz gerçek bir kafe',
             ),
-            li('background:#fff;border:2px solid #1463a5', 'Beyaz Polo’n'),
+            li('background:#fff;border:2px solid #1463a5', 'Arabaların: Polo ve kazandıysan Mercedes'),
             li(
               'background:#ff3d2e;border:2px solid #20262b;border-radius:50%;width:16px',
               'Uydurma: robotlar, kameralar, veri depoları ve ZİFİR vericileri (kurtarana kadar kırmızı)',

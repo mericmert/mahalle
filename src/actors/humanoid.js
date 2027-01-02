@@ -172,13 +172,13 @@ export class Humanoid {
     }
     const pose = (l, at, s) => {
       leg(g, at, J);
-      const thigh = -w.sneak * 0.62 * fr - w.sit * 1.5 - w.crouch * 1.75 - w.ride * (s > 0 ? 0.32 : -0.16),
-        shin = w.sneak * 0.95 * fr + w.sit * 1.45 + w.crouch * 2.15 + w.ride * (s > 0 ? 0.4 : 0.06);
+      const thigh = -w.sneak * 0.62 * fr - w.sit * (1.5 + w.drive * 0.28) - w.crouch * 1.75 - w.ride * (s > 0 ? 0.32 : -0.16),
+        shin = w.sneak * 0.95 * fr + w.sit * (1.45 - w.drive * 0.64) + w.crouch * 2.15 + w.ride * (s > 0 ? 0.4 : 0.06);
       arm(g, at, Q);
       l.thigh.rotation.x = -go * J.thigh - fr * w.air * (s > 0 ? 0.85 : -0.1) + thigh;
       l.thigh.rotation.z = -s * 0.055 * fast; // runners set their feet down close to one line
       l.shin.rotation.x = go * J.knee + fr * w.air * (s > 0 ? 1.15 : 0.6) + shin;
-      l.foot.rotation.x = go * J.foot + fr * w.air * 0.35 - thigh - shin;
+      l.foot.rotation.x = go * J.foot + fr * w.air * 0.35 - thigh - shin - w.drive * 0.45; // on the pedals in a car
       l.arm.rotation.set(
         -go * (Q.swing + stoop) -
           fr * w.air * 0.45 -
@@ -228,8 +228,8 @@ export class Humanoid {
       }
     }
     if (drive) {
-      this.chest.rotation.set(-0.16, 0, 0);
-      this.head.rotation.x = 0.2;
+      this.chest.rotation.set(-0.06, 0, 0);
+      this.head.rotation.x = 0.1;
     }
     if (!held) {
       const look = this.L.item?.hold ?? this.R.item?.hold ?? 0, // eyes on the phone

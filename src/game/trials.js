@@ -25,7 +25,7 @@ export class Trials {
   /** What E offers in a start circle. */
   offer(t) {
     const ready = !t.car || this.d.p.driving;
-    return { text: () => (ready ? `Başlat: ${t.name}` : `${t.name}: Polo’yla gel`), act: () => this.brief(t) };
+    return { text: () => (ready ? `Başlat: ${t.name}` : `${t.name}: arabayla gel`), act: () => this.brief(t) };
   }
   brief(t) {
     const { d } = this,

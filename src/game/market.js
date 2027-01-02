@@ -11,7 +11,7 @@ export const market = {
   /** Make the world match what has been bought. */
   applyLooks() {
     const { s } = this;
-    this.car.dress(wearing(s, 'paint').color, wearing(s, 'rim').color);
+    this.polo.dress(wearing(s, 'paint').color, wearing(s, 'rim').color);
     this.home.refresh();
     this.revival.show(s);
   },

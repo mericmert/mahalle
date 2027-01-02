@@ -5,7 +5,7 @@ import { text, SANS, COND } from './signs.js';
 // ---- Elevations. Drawn in metres: side is (z, y), front and rear are (x, y). ----
 export const H0 = 0.1,
   HY = 1.5;
-class Sheet {
+export class Sheet {
   constructor(u0, u1, px, top = HY) {
     this.u0 = u0;
     this.u1 = u1;
@@ -113,11 +113,11 @@ class Sheet {
     return t;
   }
 }
-const both = (fn) => {
-    fn(1);
-    fn(-1);
-  },
-  flip = (s, pts) => pts.map(([x, y]) => [x * s, y]);
+export const both = (fn) => {
+  fn(1);
+  fn(-1);
+};
+export const flip = (s, pts) => pts.map(([x, y]) => [x * s, y]);
 
 /** VW roundel: ring, V over W. */
 function roundel(sh, x, y, r, kind = 128) {
@@ -146,7 +146,7 @@ function roundel(sh, x, y, r, kind = 128) {
     [0.74, 0.36],
   ]);
 }
-function plate(sh, x, y, s) {
+export function plate(sh, x, y, s) {
   sh.fill(
     [
       [x - 0.265, y - 0.06],

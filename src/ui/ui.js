@@ -121,6 +121,12 @@ export class UI {
     $('#fuel s').style.width = `${(fuel / tank) * 100}%`;
     f.classList.toggle('low', fuel < 5);
   }
+  /** The line over the petrol gauge; null on foot. */
+  radio(text) {
+    const n = $('#radio');
+    n.hidden = text === null;
+    if (text !== null) this.set('#radio span', text);
+  }
   /** What you are holding and how much is left. */
   hands(h, hide) {
     const sig = hide ? '' : ['R', 'L'].map((k) => (h[k] ? `${h[k].name}${h[k].left}` : '')).join('|');

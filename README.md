@@ -30,27 +30,37 @@ These are enough to play everything:
 | **E, or a click** | Whatever the prompt says: talk, order, queue, get in or out, hack the robot you look at |
 | X | Sip or bite what you hold; with both hands full it alternates |
 | Shift / Space | Run / jump (handbrake in the car) |
+| T / V | In the car: next radio station, next camera |
 | O | Today's operation and the trials |
 | J / M / Esc | Life log / map / menu with all keys |
 
 Extras: C sneak, Q scan through walls, 1 / 2 / 3 lure, freeze, blackout (2 and 3 are upgrades), K deck, shop
-and flower boxes, B where is my car, and direct keys for what E already does: R hack a robot or a passing car, F get in or out, V bite.
+and flower boxes, B where is my car, and direct keys for what E already does: R hack a robot or a passing car, F get in or out, V bite (on foot).
 The stealth tools appear on screen only when a robot is near.
 
 **From anywhere:** https://mericmert.github.io/mhl-oyun/ is that one file (see below), put online with GitHub Pages from the public
 repository `mericmert/mhl-oyun`. Anyone who has the address can play. It does not follow changes made here until it is published again.
 
 **One file, no server:** `node tools/make-single.mjs` packs the game into `../mahalle-tek-dosya.html` (about 16 MB), which runs
-without a network. Its pictures, skies and voices are more compressed than here, and it keeps a save of its own. It holds the real shop
+without a network (except for the car radio). Its pictures, skies and voices are more compressed than here, and it keeps a save of its own. It holds the real shop
 signs and friends too, so the note above about sharing applies to it.
 
 **Touch:** the left thumb walks or drives (a stick appears where you touch), the right one looks around, two fingers zoom. Tap the
 prompt for what E does, the small map for the map, what you hold to sip or bite it. Buttons do the rest: run, jump or handbrake,
-hack, horn, log, deck, operation, menu. Touch controls appear with the first touch and go away when you click a mouse.
+hack, horn, log, deck, operation, menu; while driving, radio and camera take the place of log, deck and operation. Touch controls appear with the first touch and go away when you click a mouse.
 
 **Driving:** the white Polo is parked on the service lane in front of Brandium, near Kaffee Schütz.
 Walk up and press E. W and S accelerate and brake or reverse, A and D steer, Space is the
-handbrake, Shift goes faster, H is the horn.
+handbrake, Shift goes faster, H is the horn. V changes the camera: behind, further back, the driver's seat, the bonnet, road level.
+In the last three the mouse turns your head, and after a moment without it you look ahead again.
+
+**Radio:** T goes through five real stations, Metro FM, Kral FM, Power Türk, Süper FM and Best FM, and then off. You hear the
+stations' own live streams, so it needs the internet, uses data while it plays and starts a few seconds late. It is off until you
+choose a station, goes quiet while somebody talks, and stops when you get out. The five are popular in the charts of two listening
+sites (canliradyo.live and canlitv.com, read 2 Jan 2027), which is not an official survey; Metro FM is there because you asked for it.
+
+**The second car:** the raffle car on floor −1 of the mall is a Mercedes-Benz A 200. Hack its lock and it is yours: it waits at the
+VALE booth on the service lane. It is a little faster than the Polo and has its own tank. B shows where the nearer car is, B again the other one.
 
 **Drifting:** above about 35 km/h, turn and tap Space for half a second. Keep W and the steering key
 down to hold the slide; let go of the steering to grip again. A clean drift shows its length and angle
@@ -205,11 +215,14 @@ The in-game map (M) shows the same split.
 | **Modelled from photos** (Google Street View and visitor photos, mostly 2025 and 2026) | Kaffee Schütz outside and inside, with the smoking terrace you enter through (pergola roof and LED bars, slatted pillars, bench under the glass, inner door, heaters, chairs and tables, ashtrays, mural, signs) and the high counter along the glass inside; the mall's south-east front with its signs and bay order; the blue glass corner; the north-east terrace; the salmon podium. **Brandium Residence:** blocks R1 to R4 (which building is which, façade colours, bay order, end walls with slit windows, open garden floors), the R4 entrance and the A Kapısı arch with its booth (Google Maps visitor photos and Street View); the bus stop, taxi lane, striped pavement and planters. The car park entrance beside Schütz: open ramp, red banner, walls, railing, booth, barriers and brown sign (Street View, February 2026; placed about 2.5 m north-east of where it was measured, so that it clears the petrol station). Roof domes, lawns and tennis courts come from satellite images, and so does the residence garden's layout: pools, sun deck, paths, pool bar, sports hall and playground (traced by eye from Google Maps, with listing photos for their look). WorkInn, the work area behind the café, comes from visitor photos on Google Maps (July 2024 to March 2026): dark plaster, carpet tiles, blue swivel chairs, picture wall, magazine wall and neon. It is a drawn likeness, not a scan: heights are within about 1 m, widths and room depth are estimates. **Inside the mall** (visitor photos on Google Maps): the look of the hall, with its oval openings, gold edges, fluted columns, stone floor with dark strips, escalators and glass lift, anpa gross's square and the food floor |
 | **Estimated** | Inside the mall: the size of the hall and its openings, the order, place and width of every shop, and where the street door leads in; The terrace's depth (6.4 m; the roof measures about 7 m in the satellite picture), its widths and the number and places of its tables; how much wider the pavement is there; The flagpole's exact spot, height and flag size between Schütz and the petrol station; where the traffic light poles stand and how long each colour lasts; the size of WorkInn and where exactly it joins the café; the exact position and angle of the two tennis courts; storeys of R1 to R4 (counted from photos, give or take two; R3's 30 comes from an estate agent's listing) and their sizes (about 1.5 m); the residence sides facing the courtyard; other building heights and floor counts; road widths; outlines of the park, courtyard and forecourt; exact table positions in Schütz; where the door sits in the glass corner; how R4's entrance meets the foot of its tower; the layout of the petrol station and coach park, including its pumps; the ramp's depth and slope, and the bays of the small car park above it |
 | **Invented fiction** | ZİFİR, its eye, robots, relays, zones, patrols and the whole story. None of it describes the real Brandium or its operators |
-| **Invented placeholder** | Inside the mall: shop interiors, goods, posters, menus, kiosks, the raffle car, shut units marked ÇOK YAKINDA, staff, visitors, ZİFİR's screens, and the lift from the car park. Shop names are lettered in plain type, not the real logos. Taxi drivers and passengers. The courts' fence, gates, benches, lamps and colours; the pictures on WorkInn's wall; the coding questions' link to hacking; the guards and where they stand, the R1 lobby and its sign, the café's guests, how busy it is and who smokes; the small pictures on the terrace's left pillar. Everything in the car park below ground. The mall's courtyard and Karaca Sokağı sides (no usable photos found), façades further out, Schütz menu items, everything people say, Shell's attendants and free petrol, staff and customers, trees, lamps, parked cars, footpaths, people, cats, your flat on the roof of R1 and everything in it, the dogs, their names and owners, the heights, furniture, plants, lamps and signs in the residence garden, the pool bar's inside, the operation's places, the trials' routes, cameras and depots, lamps, bunting and flower boxes, the liveries of the police car, ambulance, fire engine and tow truck (made up in the usual Turkish style), the example habits, and the skyline beyond the edge |
+| **Invented placeholder** | Inside the mall: shop interiors, goods, posters, menus, kiosks, the raffle and its car, shut units marked ÇOK YAKINDA, staff, visitors, ZİFİR's screens, and the lift from the car park. Shop names are lettered in plain type, not the real logos. Taxi drivers and passengers. The courts' fence, gates, benches, lamps and colours; the pictures on WorkInn's wall; the coding questions' link to hacking; the guards and where they stand, the R1 lobby and its sign, the café's guests, how busy it is and who smokes; the small pictures on the terrace's left pillar. Everything in the car park below ground. The mall's courtyard and Karaca Sokağı sides (no usable photos found), façades further out, Schütz menu items, everything people say, Shell's attendants and free petrol, staff and customers, trees, lamps, parked cars, footpaths, people, cats, your flat on the roof of R1 and everything in it, the dogs, their names and owners, the heights, furniture, plants, lamps and signs in the residence garden, the pool bar's inside, the operation's places, the trials' routes, cameras and depots, lamps, bunting and flower boxes, the liveries of the police car, ambulance, fire engine and tow truck (made up in the usual Turkish style), the example habits, and the skyline beyond the edge |
 
 The Polo follows the facelifted 2021 model (on sale in Turkey from September 2021), built to its
 published size: 4074 x 1751 x 1451 mm, 2552 mm wheelbase. Its shape was drawn by eye from
 photos; trim, interior, petrol use and handling are approximations. The plate, 41 BM 789, is the one you gave.
+
+The Mercedes follows the A 200 hatchback after its 2023 facelift, built to its published size: 4419 x 1796 x 1440 mm, 2729 mm
+wheelbase. Its shape, grille, lamps and cabin were drawn by eye and not checked against photos; colour, plate and handling are invented.
 
 Apart from the car park ramp the ground is flat; the real area is not. Map data © OpenStreetMap contributors,
 [ODbL 1.0](https://www.openstreetmap.org/copyright). Keep that credit if you share the game.
@@ -233,7 +246,9 @@ trousers, the back of Mehmet's shirt and everything they say or do are invented.
 - A visitor's review from about December 2026 calls most floors nearly empty; the game follows the mall's own list, so it looks fuller than the real one may be.
 - Shop signs and seasonal window art show the date of the photos, so they may be out of date.
 - Cars obey traffic lights, pedestrians cross freely. Other cars do not make way for a siren.
-- The Polo's rims change colour, not shape. Sirens and the newest lines were not checked by ear.
+- The Polo's rims change colour, not shape; the Mercedes cannot be repainted.
+- The radio's addresses belong to the stations and may change; a station that cannot be reached says so and is tried again. iPhones do not let a page lower its volume, so there it falls silent while somebody talks.
+- Sirens and the newest lines were not checked by ear.
 - Taxi passengers usually ride out of the area; only some get out where you can see it.
 - Robots patrol fixed loops and steer around obstacles simply, so a chase can end with one stuck on a corner.
 - Three robot types, four hacking screens. Difficulty, medals and prices were tuned with scripted players, not people.

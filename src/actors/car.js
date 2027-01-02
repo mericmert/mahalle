@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { clamp, damp } from '../core/mathx.js';
-import { WORLD_RADIUS } from '../data/places.js';
-import { buildPolo } from '../world/cars.js';
+import { WORLD_RADIUS, MY_CARS } from '../data/places.js';
+import { buildCar } from '../world/cars.js';
 import { stepCar } from '../core/tyres.js';
 
 export const CRUISE = 17,
@@ -14,9 +14,11 @@ const BURN = 0.004,
 
 /** Player-driven car. Tyres are in core/tyres.js; here are collisions, the ramp, body roll and lights. */
 export class Car {
-  constructor(world, at) {
+  /** type: 'polo' or 'merc'; its name and texts are in MY_CARS. */
+  constructor(world, at, type = 'polo') {
     this.world = world;
-    this.m = buildPolo();
+    Object.assign(this, MY_CARS[type]);
+    this.m = buildCar(type);
     this.root = this.m.root;
     this.pos = new THREE.Vector3(at.x, 0.07, at.z);
     this.yaw = at.yaw;
@@ -50,6 +52,12 @@ export class Car {
     for (const c of this.m.work) c.set(paint);
     this.m.rims.set(rims);
   }
+  /** On display somewhere, not to be driven. */
+  show({ x, y, z, yaw }) {
+    this.pos.set(x, y, z);
+    this.yaw = yaw;
+    this.place();
+  }
   put({ x, z, yaw, y = 0 }) {
     this.pos.set(x, 0.07, z);
     this.yaw = yaw;
@@ -77,7 +85,7 @@ export class Car {
   }
 
   drive(dt, input, { traffic, crowd, robots } = {}) {
-    const top = this.fuel <= 0 ? LIMP : input.run ? FAST : CRUISE,
+    const top = this.fuel <= 0 ? LIMP : (input.run ? FAST : CRUISE) * this.pace,
       v0 = this.v,
       m = this.motion;
     this.throttle = Math.max(0, input.z);
@@ -253,6 +261,6 @@ export class Car {
       m.u.lampR.value += f * 3;
       m.u.lampF.value += f * 4;
     }
-    m.beams[0].intensity = on * this.night * 620;
+    if (m.beams[0]) m.beams[0].intensity = on * this.night * 620;
   }
 }
