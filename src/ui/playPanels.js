@@ -1,4 +1,5 @@
 import { el } from './dom.js';
+import { cafeApp } from './cafeApp.js';
 
 /** Methods of UI (see the end of ui.js): panels used while playing. Talks, minigames, choices, coding, the real timer. */
 export const playPanels = {
@@ -41,7 +42,18 @@ export const playPanels = {
     card.tabIndex = -1;
     this.show('talk', card, 'quiet talking');
     card.focus({ preventScroll: true });
+    let phone = null; // the café's app, over the talk
+    const shut = () => {
+      if (!phone) return false;
+      const { root, onShut } = phone;
+      phone = null;
+      root.remove();
+      onShut();
+      card.focus({ preventScroll: true });
+      return true;
+    };
     this.pick = (code) => {
+      if (phone) return void (/^(Enter|(Digit|Numpad)1)$/.test(code) && phone.press());
       if (code === 'Enter') return void box.focus();
       const n = Number(code.replace(/^(Digit|Numpad)/, ''));
       if (n) opts.children[n - 1]?.click();
@@ -59,6 +71,15 @@ export const playPanels = {
       status: (t) => {
         if (status.textContent !== t) status.textContent = t;
       },
+      /** Opens the app, see cafeApp.js; onShut runs when it is gone. */
+      app: (o) => {
+        shut();
+        phone = { ...cafeApp({ ...o, key: !this.touch, onClose: shut }), onShut: o.onShut };
+        this.o.append(phone.root);
+        phone.focus();
+      },
+      shut,
+      tick: (dt) => phone?.tick(dt),
     };
   },
   game(title, hint) {

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { Talk, fresh, norm, partOf } from '../src/game/talk.js';
 import { EVERYONE } from '../src/data/people.js';
-import { PEOPLE, MENU, YES, VOICES, LINES, ROUNDS, VISITS, recordings, voiceKey } from '../src/data/dialogue.js';
+import { PEOPLE, MENU, YES, CARD, CODES, GUEST_CODES, VOICES, LINES, ROUNDS, VISITS, codeLine, recordings, voiceKey } from '../src/data/dialogue.js';
 const at = (id, o) => new Talk(id, { hour: 9, pick: (a) => a[0], ...o });
 test('Turkish letters and case do not matter', () => {
   assert.equal(norm('Bir ICE Americano, ŞEKERLİ!'), 'bir ice americano sekerli');
@@ -23,19 +23,65 @@ test('ordering in your own words', () => {
     ['bir su', 'su'],
     ['chai latte', 'chai'],
   ]) {
-    const r = at('barista').reply(said);
+    const t = at('barista');
+    let r = t.reply(said);
+    if (MENU.find((m) => m.id === id).coffee) {
+      assert.deepEqual([r.act, r.lines.at(-1)], [undefined, CARD.ask[0]], said);
+      r = t.reply('Uygulamam yok.');
+    }
     assert.equal(r.item?.id, id, said);
     assert.equal(r.act, 'order');
   }
-  const r = at('barista').reply('Bir Ice Americano alabilir miyim?');
-  assert.deepEqual(r.lines, [YES[0], 'Hemen bir Ice Americano hazırlıyorum.']);
+  assert.deepEqual(at('barista').reply('Bir Limonata alabilir miyim?').lines, [YES[0], 'Hemen bir Limonata hazırlıyorum.']);
   assert.equal(at('barista').reply('çay alabilir miyim').act, 'pour');
 });
 test('Turkish coffee asks about sugar first', () => {
   const t = at('barista');
   assert.equal(t.reply('türk kahvesi').act, undefined);
   assert.equal(t.options.length, 3);
-  assert.equal(t.reply('orta olsun').item.id, 'turk');
+  assert.deepEqual(t.reply('orta olsun').lines, [CARD.ask[0]]);
+  assert.equal(t.reply('yok').item.id, 'turk');
+});
+test('only coffee asks for the code from the app', () => {
+  const asks = (m) => {
+    const t = at('barista'),
+      r = t.reply(m.want);
+    return (m.ask ? t.reply('sade') : r).act !== 'order';
+  };
+  assert.deepEqual(
+    MENU.filter((m) => !asks(m)).map((m) => m.id),
+    ['chai', 'cikolata', 'limonata', 'su', 'cheesecake', 'kruvasan'],
+  );
+  const t = at('barista');
+  t.reply('bir latte');
+  assert.deepEqual(t.options, CARD.options.map((q) => q.ask));
+  const { act, code } = t.reply(t.options[0]);
+  assert.equal(act, 'app');
+  assert.match(code, /^[1-9]\d{3}$/);
+  assert.deepEqual(t.reply('kodum 1111').lines, CARD.wrong);
+  assert.equal(t.reply('bir şaka yap').act, undefined); // she still waits for the code
+  const r = t.reply(code);
+  assert.deepEqual([r.act, r.item.id, r.said, r.stamp], ['order', 'latte', codeLine(code), true]);
+  assert.notDeepEqual(t.options, CARD.options.map((q) => q.ask));
+  // without the app, in several words; and changing your mind
+  for (const no of ['yok', 'hayır', 'uygulamam yok maalesef', 'daha indirmedim']) {
+    const k = at('barista');
+    k.reply('espresso');
+    const a = k.reply(no);
+    assert.deepEqual([a.act, a.stamp], ['order', undefined], no);
+  }
+  const k = at('barista');
+  k.reply('espresso');
+  assert.equal(k.reply('vazgeçtim, limonata olsun').item.id, 'limonata');
+  k.reply('espresso');
+  assert.equal(k.reply('Teşekkürler, görüşürüz.').end, true);
+});
+test('no code is used twice, and every guest who drinks coffee has some', () => {
+  const all = [...CODES.map(codeLine), ...Object.values(GUEST_CODES).flatMap((q) => q.yes)].map((t) => t.replace(/\D/g, ''));
+  assert.ok(all.every((c) => c.length === 4));
+  assert.equal(new Set(all).size, all.length);
+  for (const [, q] of EVERYONE)
+    if (q.orders?.some((id) => MENU.find((m) => m.id === id).coffee)) assert.equal(GUEST_CODES[q.voice].yes.length, 3, q.name);
 });
 test('fuel in litres, full, half or the wrong kind', () => {
   assert.equal(at('pump').reply('15 litre benzin').litres, 15);

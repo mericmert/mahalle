@@ -1,4 +1,4 @@
-import { PEOPLE, MENU, YES, SUGAR, FUEL, timeLine } from '../data/dialogue.js';
+import { PEOPLE, MENU, YES, SUGAR, FUEL, CARD, CODES, codeLine, timeLine } from '../data/dialogue.js';
 
 /** Lower case without Turkish accents, so "Buzlu AMERİCANO" and "buzlu americano" match. */
 export const norm = (t) =>
@@ -43,7 +43,8 @@ export function fresh(list) {
 }
 
 /**
- * One conversation. `open()` and `reply(text)` return { lines, options, act, item, litres, end }.
+ * One conversation. `open()` and `reply(text)` return { lines, options, act, item, litres, end, code, said, stamp }.
+ * said: what the player says instead of what was typed; stamp: a code was given, so the coffee counts on the card.
  * No screen or sound in here; the director carries out what comes back.
  */
 export class Talk {
@@ -56,10 +57,12 @@ export class Talk {
     this.pick = pick;
     this.greeted = false;
     this.wait = null;
+    this.card = null; // { item, code }: a coffee that waits for the code from the app
     this.shown = (foot && this.p.firstFoot) || this.p.first;
     this.topics = [...this.p.topics, ...(this.p.menu ? MENU : [])];
   }
   get options() {
+    if (this.card) return CARD.options.map((q) => q.ask);
     return this.wait
       ? SUGAR.options.map(([t]) => t)
       : this.shown.map((id) => this.topics.find((q) => q.id === id)).map((q) => q.want ?? q.ask);
@@ -82,6 +85,8 @@ export class Talk {
       this.wait = null;
       if (sweet || !other) return this.order(m);
     }
+    const answer = this.card && this.withCode(text);
+    if (answer) return answer;
     const exact = this.topics.find((q) => (q.want ?? q.ask) === text),
       litres = !this.p.menu && this.p === PEOPLE.pump && !this.foot ? Number((norm(text).match(/\b(\d{1,2})\b/) ?? [])[1]) : 0;
     const q = exact ?? best(text, this.topics);
@@ -109,14 +114,30 @@ export class Talk {
   yes() {
     return this.pick(YES);
   }
+  /** A coffee is made once the question about the app is answered, everything else at once. */
   order(m) {
+    const first = this.greeted ? [] : ((this.greeted = true), [this.yes()]);
+    if (!m.coffee) return this.make(m, first);
+    this.card = { item: m, code: this.pick(CODES) };
+    return { lines: [...first, this.pick(CARD.ask)], options: this.options };
+  }
+  make(m, first) {
+    this.card = null;
     this.shown = this.p.first;
-    return {
-      lines: this.greeted ? [this.pick(m.says)] : ((this.greeted = true), [this.yes(), this.pick(m.says)]),
-      options: this.options,
-      act: 'order',
-      item: m,
-    };
+    return { lines: [...first, this.pick(m.says)], options: this.options, act: 'order', item: m };
+  }
+  /** The answer to "do you have the app?", or null if the player is talking about something else. */
+  withCode(text) {
+    const { item, code } = this.card,
+      digits = text.replace(/\D/g, '');
+    if (digits === code) return { ...this.make(item, [this.pick(CARD.ok)]), said: codeLine(code), stamp: true };
+    if (digits.length > 2) return { lines: [this.pick(CARD.wrong)], options: this.options };
+    const q = CARD.options.find((o) => o.ask === text) ?? best(text, [...CARD.options, ...this.topics]);
+    if (q?.id === 'app') return { lines: [], options: this.options, act: 'app', code };
+    if (q?.id === 'none') return this.make(item, [this.pick(CARD.none)]);
+    if (!q) return { lines: [this.pick(CARD.ask)], options: this.options };
+    if (q.want || q.act) this.card = null; // something else instead
+    return null;
   }
   fill(litres) {
     return { lines: [FUEL.ok], options: this.options, act: 'fuel', litres };

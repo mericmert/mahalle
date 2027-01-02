@@ -108,6 +108,11 @@ export const SPOKEN = [
   ['R2', 'Re iki'],
   ['R3', 'Re üç'],
   ['R4', 'Re dört'],
+  // Codes at the till, digit by digit: "5 8 6 7"
+  ...['sıfır', 'bir', 'iki', 'üç', 'dört', 'beş', 'altı', 'yedi', 'sekiz', 'dokuz'].flatMap((w, n) => [
+    [`${n} `, `${w}, `],
+    [String(n), w],
+  ]),
 ];
 
 const item = (id, name, yours, keys, o = {}) => ({ id, name, yours, keys, energy: 30, mood: 6, model: 'paper', ...o });
@@ -165,6 +170,10 @@ export const MENU = [
   }),
   item('kruvasan', 'Kruvasan', 'Kruvasanınız', ['kruvasan', 'croissant'], { model: 'kruvasan', energy: 28, mood: 12 }),
 ];
+/** Only for these does Melda ask for a code from the café's app (the owner's wish). */
+const COFFEE = new Set(
+  'ice-americano americano ice-latte latte cold-brew filtre turk cappuccino espresso flat-white mocha'.split(' '),
+);
 /** What Melda says about an order, instead of always the same sentence. */
 const QUIPS = {
   'ice-americano': [
@@ -242,6 +251,7 @@ for (const m of MENU) {
   m.making = `Hemen bir ${one(m)} hazırlıyorum.`;
   m.done = `{ad}, ${m.yours} hazır. Afiyet olsun.`;
   m.says = [m.making, ...QUIPS[m.id]];
+  m.coffee = COFFEE.has(m.id);
 }
 
 /** part: 0 morning, 1 day, 2 evening */
@@ -270,6 +280,44 @@ export const ENJOY = [
   'Bunu bitirince dünyayı kurtarabilirsiniz, acelesi yok.',
   'Tarifi sır. Evrim bile bazen unutuyor.',
 ];
+/** The n-th of 9000 four-digit codes, each used once. Made up: a real one comes from the real app and works there only. */
+const codeNo = (n) => String(((n * 7919 + 1307) % 9000) + 1000);
+/** The player's codes: one is drawn for every coffee. As many as there are recordings of. */
+const MINE = 30;
+export const CODES = Array.from({ length: MINE }, (_, n) => codeNo(n)).filter((c) => new Set(c).size > 1); // not 4444
+export const codeLine = (code) => `Kodum ${[...code].join(' ')}.`;
+/** The café's app at the till. ok: the code is right; none: no app; free: the card was full. */
+export const CARD = {
+  ask: [
+    'Schütz uygulamanız var mı? Varsa kodunuzu alabilir miyim?',
+    'Uygulamamız telefonunuzda var mı? Varsa dört haneli kodu alayım.',
+    'Kahve kartınıza işleyeyim. Schütz uygulamanızdan kodu söyler misiniz?',
+    'Schütz uygulaması var mı sizde? Kodu söyleyin, kahveniz karta yazılsın.',
+  ],
+  ok: [
+    'Teşekkürler, kodunuz tamam. Kahve kartınıza işledim.',
+    'Süper, kod tuttu. Bilgisayar bile gülümsedi.',
+    'Kod geçti! Kartınıza bir kahve daha yazıldı.',
+    'Aldım kodu. Bir daha sormam, zaten tek kullanımlık.',
+  ],
+  none: [
+    'Olsun, kahve uygulamasız da güzel.',
+    'Sorun değil. Bir gün indirirseniz kahve kartınız da dolar.',
+    'Hiç dert değil, ben sizi yüzünüzden tanırım.',
+  ],
+  wrong: ['Bu kod geçmedi. Ekrandaki dört haneyi bir daha okur musunuz?'],
+  free: 'Kahve kartınız dolmuş, bu kahve bizden!',
+  options: [
+    { id: 'app', ask: 'Var, hemen açıyorum.', keys: ['var', 'evet', 'tabii', 'kod', 'uygulama', 'aciyorum', 'bir saniye'] },
+    {
+      id: 'none',
+      ask: 'Uygulamam yok.',
+      keys: ['yok', 'hayir', 'indirmedim', 'uygulama yok', 'uygulamam yok', 'kod yok', 'kodum yok', 'istemiyorum'],
+    },
+  ],
+};
+/** What each voice among the guests answers: [with a code, ...] and one without the app. */
+export const GUEST_CODES = {};
 const WELCOME = [
   'Hoş geldiniz! Kahve içmeden önemli karar vermeyin, önce siparişi alayım.',
   'Hoş geldiniz. Yüzünüz kahve istiyor, hangisini istediğini siz söyleyin.',
@@ -1420,6 +1468,16 @@ PEOPLE.visit = {
   topics: [...visit, ...PEOPLE.ceyda.topics.filter((q) => !visit.some((k) => k.id === q.id))],
 };
 
+for (const [, q] of EVERYONE) {
+  if (GUEST_CODES[q.voice] || !q.orders?.some((id) => COFFEE.has(id))) continue;
+  const n = Object.keys(GUEST_CODES).length,
+    code = (k) => [...codeNo(MINE + n * 3 + k)].join(' ');
+  GUEST_CODES[q.voice] = {
+    yes: [`Var, kodum ${code(0)}.`, `Tabii, ${code(1)}.`, `Buyurun, kodum ${code(2)}.`],
+    no: ['Yok, daha indirmedim.', 'Uygulamam yok, böyle alayım.', 'Yok, telefonumda yer kalmadı.'][n % 3],
+  };
+}
+
 /** Every [character, line] that should have a recording. With a name: only the lines that say it. */
 export function recordings(name) {
   const out = new Map(),
@@ -1466,7 +1524,9 @@ export function recordings(name) {
     for (const t of m.says) add('barista', t);
     add('barista', m.done);
   }
-  for (const t of [...YES, ...ENJOY, SUGAR.ask]) add('barista', t);
+  for (const t of [...YES, ...ENJOY, SUGAR.ask, ...CARD.ask, ...CARD.ok, ...CARD.none, ...CARD.wrong, CARD.free]) add('barista', t);
+  for (const t of [...CARD.options.map((q) => q.ask), ...CODES.map(codeLine)]) add('hero', t);
+  for (const [who, q] of Object.entries(GUEST_CODES)) for (const t of [...q.yes, q.no]) add(who, t);
   for (const [t] of SUGAR.options) add('hero', t);
   for (const { voice: who } of members('pump')) for (const k of ['ok', 'full', 'done', 'part']) add(who, FUEL[k]);
   for (const k of ['low', 'none']) add('deck', FUEL[k]);

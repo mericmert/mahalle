@@ -10,7 +10,8 @@ const ease = (k) => {
   lc = (s) => s.charAt(0).toLocaleLowerCase('tr') + s.slice(1);
 /**
  * What the player is holding, and the act of drinking or eating it. Runs on top of the director.
- * The phone stays in a pocket and comes out while something is being hacked (d.onPhone) or for a moment after `glance`.
+ * The phone stays in a pocket and comes out while something is being hacked (d.onPhone), while the café's app is open (`app`)
+ * or for a moment after `glance`.
  */
 export class Hands {
   constructor(d) {
@@ -21,6 +22,7 @@ export class Hands {
     this.phone = buildPhone();
     this.side = null; // the hand with the phone in it; whatever that hand had is back when the phone is away
     this.look = this.up = 0;
+    this.app = false;
     d.s.hands = savedHands(d.s.hands);
     for (const k of ['R', 'L']) if (d.s.hands[k]) this.show(k);
   }
@@ -56,7 +58,8 @@ export class Hands {
       H = d.s.hands;
     this.look = Math.max(0, this.look - dt);
     const hacking = !!d.activity && d.activity === d.onPhone,
-      out = (hacking || (this.look > 0 && !this.act)) && !d.p.aboard;
+      out = (hacking || this.app || (this.look > 0 && !this.act)) && !d.p.aboard;
+    if (out) this.phone.show(this.app ? 'cafe' : 'hack');
     this.phone.work = hacking && out; // the camera comes round (followCamera.js)
     if (out && !this.side) {
       // the left hand, unless only that one is taken
@@ -190,7 +193,10 @@ export class Hands {
     this.phone.hold = 1;
     h.take('L', this.phone);
     h.animate(0, 0);
-    draw();
+    for (const page of ['cafe', 'hack']) {
+      this.phone.show(page);
+      draw();
+    }
     this.phone.hold = 0;
     h.take('R', was.R);
     h.take('L', was.L);

@@ -33,6 +33,30 @@ const picture = () =>
     g.fillRect(18, 360, (w - 36) * 0.62, 14);
   });
 
+/** The café's app, as in src/ui/cafeApp.js: nobody can read it at this size. */
+const cafe = () =>
+  draw(192, 400, (g, w, h) => {
+    const box = (tint, x, y, a, b, r = 8) => {
+      g.fillStyle = tint;
+      g.beginPath();
+      g.roundRect(x, y, a, b, r);
+      g.fill();
+    };
+    g.fillStyle = '#fff';
+    g.fillRect(0, 0, w, h);
+    box('#123f32', 0, -12, w, 122, 14);
+    text(g, 'KAFFEE SCHÜTZ', 12, 30, 15, '#fff', undefined, { align: 'left' });
+    box('#2b5548', 9, 62, w - 18, 34);
+    ['#e3ece9', '#f5e9eb', '#eeebe1', '#e3ece9'].forEach((tint, i) => box(tint, 11 + i * 44, 148, 38, 46));
+    ['#c98742', '#8a5a33', '#b98a5c', '#c8202c'].forEach((tint, i) => box(tint, 21 + i * 44, 158, 18, 26, 4));
+    box('#eef1f0', 11, 222, 82, 28);
+    box('#eef1f0', 99, 222, 82, 28);
+    box('#7a1d2a', 11, 270, w - 22, 76);
+    g.fillStyle = '#fff';
+    g.fillRect(0, 358, w, 42);
+    box('#123f32', w / 2 - 20, 342, 40, 40, 20);
+  });
+
 /**
  * The player's phone, to hold like the cups in treats.js: the origin is where the hand closes, y is up, the screen looks
  * towards -z, at whoever holds it. `hold` is how far it is raised: 0 in the pocket (not drawn), 1 in front of the chest.
@@ -51,13 +75,16 @@ export function buildPhone() {
       part(box(0.026, 0.026, 0.003), 0x2a2f34, { p: [0.019, UP + 0.058, D / 2 + 0.001] }), // cameras
     ]);
   add(shell, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.3, metalness: 0.4 }));
-  const view = add(new THREE.PlaneGeometry(W - 0.007, H - 0.009), new THREE.MeshBasicMaterial({ map: picture() }));
+  const pages = { hack: picture(), cafe: cafe() },
+    view = add(new THREE.PlaneGeometry(W - 0.007, H - 0.009), new THREE.MeshBasicMaterial({ map: pages.hack }));
   view.position.set(0, UP, -D / 2 - 0.0007);
   view.rotation.y = Math.PI;
   view.castShadow = false;
   return {
     group,
     phone: true,
+    /** What is on the screen: 'hack' or 'cafe'. */
+    show: (page) => (view.material.map = pages[page]),
     hold: 0,
     k: 0,
     sip: 0,

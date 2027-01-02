@@ -87,7 +87,8 @@ slows the car to about 15 km/h; it never leaves you stuck. Filling up is free in
 Schütz or people in the street. Pick 1 to 6, or press Enter and type in Turkish, for example
 "buzlu americano alabilir miyim" or "20 litre benzin". Answers are spoken in Turkish with
 subtitles. There are 17 items to order, plus çay you pour yourself. People answer from a fixed set of
-lines by matching keywords, and nothing you type leaves this Mac. There is no microphone input.
+lines by matching keywords, and nothing you type leaves this Mac. For a coffee Melda asks for the code from the Schütz app: you take out
+your phone, open the code and tell it, or say you have no app. Nine coffees fill the card and the tenth is on the house. There is no microphone input.
 
 **The way into Schütz:** the street door opens onto the glazed terrace, the smoking area with ashtrays on its tables. Stay there for a moment: when the four heaters under the roof are off, guests complain about the cold, and Ebru tries the remote control, then a stick.
 Walk straight on through the glass door marked ÇEKİNİZ (it opens by itself when someone comes near) to the till.
@@ -237,7 +238,7 @@ Apart from the car park ramp the ground is flat; the real area is not. Map data 
 
 On the title screen you choose a man or a woman, dark-haired or blond; the other three are invented, the dark-haired man is the original. The woman has a ponytail, a fringe and freckles. The original’s face, hair and black T-shirt are modelled by hand in code after a portrait
 you chose. Aleyna, Koda, Meriç, Mehmet and Ceyda were modelled the same way from the pictures you gave; their shoes, Meriç's
-trousers, the back of Mehmet's shirt and everything they say or do are invented. So is Ceyda owning the café, as is everything about its five workers except their names. The four heaters under the terrace roof are as the owner describes them; their look, exact places, the remote control and the stick are invented. The photos are not in the project; body, backpack and phone are invented.
+trousers, the back of Mehmet's shirt and everything they say or do are invented. The café's app at the till is drawn after two of the owner's screenshots; its codes, numbers and card are made up, its pattern is not a readable QR code, and it is not connected to the real app. So is Ceyda owning the café, as is everything about its five workers except their names. The four heaters under the terrace roof are as the owner describes them; their look, exact places, the remote control and the stick are invented. The photos are not in the project; body, backpack and phone are invented.
 
 ## Known limitations
 

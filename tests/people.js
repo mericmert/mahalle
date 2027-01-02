@@ -59,13 +59,35 @@ export async function people() {
   await till();
   s.energy = 20;
   await type('Bir Ice Americano alabilir miyim?');
+  {
+    const asked = g.state.orders,
+      app = () => document.querySelector('.cafeapp');
+    expect('asks for the code first', asked === 0 && document.querySelectorAll('.talk .opts button').length === 2);
+    press('Digit1');
+    await wait();
+    step(0.6);
+    expect('app open, phone in the hand', !!app() && (p.h.L.item?.phone || p.h.R.item?.phone));
+    press('Escape');
+    step(0.6);
+    expect('Esc closes only the app', !app() && g.ui.kind === 'talk' && !p.h.L.item?.phone);
+    press('Digit1');
+    await wait();
+    press('Digit1');
+    expect('the code is shown', /^\d \d \d \d$/.test(app().querySelector('.paper > b').textContent));
+    press('Digit1');
+    await wait();
+    step(0.6);
+    expect('code said, app gone, on the card', !app() && lines.some((t) => /Kodum \d \d \d \d\./.test(t)) && s.stamps === 1);
+  }
   expect('iced americano in hand', p.h.R.item?.straw && s.hands.R.left === 6 && s.energy < 22 && s.orders === 1);
   await type('türk kahvesi lütfen');
   await type('orta');
+  await type('uygulamam yok');
   expect('second order', s.orders === 2 && s.hands.R.model === 'turk');
   for (const m of MENU) {
     await type(m.want);
-    if (m.ask) await type('şekersiz');
+    if (m.ask) await type('sade');
+    if (m.coffee) await type('yok');
     leave();
     const side = ['simit', 'kruvasan', 'cheesecake'].includes(m.model) ? 'L' : 'R',
       t = s.hands[side];

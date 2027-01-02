@@ -1,5 +1,5 @@
 import { Talk, fresh } from './talk.js';
-import { PEOPLE, LINES, FUEL, ENJOY, named } from '../data/dialogue.js';
+import { PEOPLE, LINES, FUEL, ENJOY, CARD, codeLine, named } from '../data/dialogue.js';
 import { PUMPS } from '../data/people.js';
 import { STATION } from '../data/places.js';
 import { TANK } from '../actors/car.js';
@@ -43,6 +43,7 @@ export class Chat {
       d.voice.stop();
       this.fill = null;
       d.activity = null;
+      d.hands.app = false;
       d.closePanel();
       j?.();
       o.end?.();
@@ -69,11 +70,16 @@ export class Chat {
       job = null;
       late?.();
       if (left) return;
+      v.shut();
       const r = t.reply(text);
       v.options(r.options);
+      if (r.stamp) this.stamp(r.lines);
+      if (r.act === 'app') d.hands.app = true; // out of the pocket while you say so
       const then =
         r.act === 'order'
           ? () => this.serve(r.item, speak, () => left)
+          : r.act === 'app'
+            ? () => left || this.app(r.code, name)
           : r.act === 'pour'
             ? () => {
                 leave();
@@ -99,7 +105,7 @@ export class Chat {
                         ? leave
                         : null;
       if (r.act === 'glass') o.staff?.call(...this.route(o.staff, 1.35, 1.5));
-      speak(text, r.lines, then);
+      speak(r.said ?? text, r.lines, then);
     };
     d.p.v = 0;
     d.p.sneak = false;
@@ -107,7 +113,7 @@ export class Chat {
     d.openPanel(() => {
       v = d.ui.talk(them, said, leave);
       this.view = v;
-    }, leave);
+    }, () => v.shut() || leave());
     const face = Math.atan2(o.at.x - d.p.pos.x, o.at.z - d.p.pos.z),
       first = o.hello ? [o.hello] : t.open().lines;
     v.options(t.options);
@@ -118,6 +124,7 @@ export class Chat {
       if (!d.p.driving && !d.desk.chair) d.p.yaw = dampAngle(d.p.yaw, face, 8, dt);
       d.cam.yaw = dampAngle(d.cam.yaw, d.p.driving ? d.p.driving.yaw + 0.5 : face + 0.32, 3, dt);
       o.tick?.(dt);
+      v.tick(dt);
       this.pour(dt, speak);
     };
     this.leave = leave;
@@ -125,6 +132,27 @@ export class Chat {
   }
 
   // ---- Café --------------------------------------------------------------
+  /** The café's app on your phone, with the code to tell Melda. */
+  app(code, name) {
+    const d = this.d;
+    d.hands.app = true;
+    d.audio.click();
+    this.view.app({
+      name,
+      code,
+      stamps: d.s.stamps,
+      orders: d.s.orders,
+      onSay: () => this.said(codeLine(code)),
+      onShut: () => (d.hands.app = false),
+    });
+  }
+  /** One more coffee on the card. After nine the next one is on the house, and the card starts again. */
+  stamp(lines) {
+    const { s } = this.d;
+    if (s.stamps >= 9) lines.splice(1, 0, CARD.free);
+    s.stamps = (s.stamps + 1) % 10;
+    this.d.save();
+  }
   serve(m, speak, left) {
     const d = this.d,
       hand = () => {

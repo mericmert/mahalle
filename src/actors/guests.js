@@ -5,7 +5,7 @@ import { Laptop } from './laptop.js';
 import { Vector3 } from 'three';
 import { clamp, damp, dampAngle, rng, wrapAngle } from '../core/mathx.js';
 import { toWorld, toLocal, floorAt, deskAt, TILL } from '../world/cafeMap.js';
-import { MENU, PEOPLE, YES } from '../data/dialogue.js';
+import { MENU, PEOPLE, YES, CARD, GUEST_CODES } from '../data/dialogue.js';
 import { GUESTS, OWNERS, EVRIM, introduce } from '../data/people.js';
 import { DOGS } from '../data/places.js';
 import { fresh } from '../game/talk.js';
@@ -260,6 +260,28 @@ export class Cafe {
     g.path = [...(a ? [a] : []), ...this.paths.find(a ?? g, b ?? to), ...(b ? [to] : [])];
     g.then = then;
   }
+  /**
+   * What is said at the till: [seconds after the line before, who, line, how long it is shown]. Only for a coffee does Melda
+   * ask for the code from the app. The last entry has no line: then the next guest steps up, sooner if you are waiting.
+   */
+  words(g) {
+    const m = g.order,
+      guest = (wait, line) => [wait, 'guest', line, 2.6],
+      melda = (wait, line, secs) => [wait, 'melda', line, secs],
+      out = [guest(0.4, m.want)];
+    if (m.coffee && GUEST_CODES[g.who.voice]) {
+      const { yes, no } = GUEST_CODES[g.who.voice],
+        has = this.r() < 0.78;
+      out.push(
+        melda(2, fresh(CARD.ask), 3.6),
+        guest(3.4, has ? fresh(yes) : no),
+      );
+      // her answer is left out while you wait in the queue, or it takes a minute
+      if (!this.mine) out.push(melda(has ? 2.8 : 2, fresh(this.r() < 0.5 ? m.says : has ? CARD.ok : CARD.none), 3.6));
+    } else out.push(melda(2.2, fresh(this.r() < 0.6 ? m.says : YES), 4.5));
+    out.push([this.mine ? 1.6 : 2.4]);
+    return out;
+  }
   serve(g) {
     const m = (g.order ??= this.choose(g)),
       it = build(m.model, m.tone);
@@ -472,7 +494,7 @@ export class Cafe {
     for (const g of this.list) {
       if (g.state === 'away') {
         g.h.root.visible = false;
-        if ((g.t -= dt) < 0 && this.line.list.length + coming < 5) this.enter(g, player);
+        if ((g.t -= dt) < 0 && this.line.list.length + coming < 4) this.enter(g, player);
         continue;
       }
       g.h.root.visible = true;
@@ -517,21 +539,24 @@ export class Cafe {
       if (this.at !== order) {
         this.at = order;
         this.talkT = 0;
-        this.said = 0;
+        this.script = this.words(order);
       }
       this.talkT += dt;
-      const t = this.talkT,
-        me = order;
-      if (this.said === 0 && t > 0.4) {
-        this.said = 1;
-        me.h.talk = 1.8;
-        this.speak(me.who.voice, me.order.want, me, me.who.name, player);
-      } else if (this.said === 1 && t > 2.6) {
-        this.said = 2;
-        this.barista.talk = 3;
-        this.speak('barista', fresh(this.r() < 0.6 ? me.order.says : YES), TILL, PEOPLE.barista.name, player, 4.5);
-      }
-      if (t > 5) {
+      const me = order,
+        [wait, who, line, secs] = this.script[0],
+        // nobody cuts the other short, unless a recording hangs
+        now = this.talkT > wait && (!this.voice?.side || this.talkT > wait + 3);
+      if (now && line) {
+        this.script.shift();
+        this.talkT = 0;
+        if (who === 'guest') {
+          me.h.talk = 1.8;
+          this.speak(me.who.voice, line, me, me.who.name, player, secs);
+        } else {
+          this.barista.talk = 3;
+          this.speak('barista', line, TILL, PEOPLE.barista.name, player, secs);
+        }
+      } else if (now) {
         // the next one needs a second or two to step up, so Melda can finish
         this.at = null;
         this.line.leave(me);
