@@ -8,7 +8,7 @@ import { toWorld, floorAt, TILL } from '../world/cafeMap.js';
 import { damp, dampAngle, rng } from '../core/mathx.js';
 
 /**
- * THE THREE WHO KEEP THE TABLES CLEAN. All invented. They carry off empty cups, wipe tables, empty ashtrays and ask the
+ * THE THREE WHO KEEP THE TABLES CLEAN: Ahmet, Tuğba and Ebru. They carry off empty cups, wipe tables, empty ashtrays and ask the
  * player whether they may take a finished drink. Every job is a generator that gets dt at each `yield`, so it reads from
  * top to bottom like the work itself. What they say: CREW in src/data/people.js.
  */
@@ -19,7 +19,7 @@ const W = (x, z) => {
 const SINK = W(-9.6, -11.3), // behind the counter, at the back bar
   BIN = W(-7.28, 0.42),
   HOMES = [W(-8.4, -6.9), W(-22.6, -11.2), W(-9.6, 4.2)], // where each waits when there is nothing to do
-  LOOKS = [{ face: 1 }, { face: 5, woman: true, scale: 0.95 }, { face: 3, scale: 1.02 }],
+  LOOKS = [{ face: 1 }, { face: 5, woman: true, scale: 0.95 }, { face: 4, woman: true, scale: 0.97 }],
   REPLY = 14; // seconds they wait for an answer
 const a = new Vector3();
 

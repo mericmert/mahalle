@@ -267,7 +267,7 @@ export const GUESTS = [
     hello: 'Ah, tam cümlenin ortasındaydım. Efendim?',
     lost: 'Bu replik olmadı, baştan yazalım.',
     well: 'Harika! Kahramanım sonunda konuşmaya başladı.',
-    drink: 'Chai latte. Romanımdaki kadın da onu içiyor.',
+    drink: 'Chai Tea Latte. Romanımdaki kadın da onu içiyor.',
     busy: 'Kalabalığı seviyorum. Her masada bir hikâye var.',
     robots: 'Kitabımda sonunda yeniliyorlar. Siz de yardım edin.',
     time: 'Romanda gece ama gerçekte söyleyeyim.',
@@ -704,7 +704,7 @@ export const VISITORS = [
     thanks: 'Lafı mı olur, dükkân senin.',
     bye: 'Hadi eyvallah, pirzolaya gel.',
   }),
-  who('Ebru, iki çocuk annesi', 'w4', {
+  who('Meral, iki çocuk annesi', 'w4', {
     hello: 'Merhaba, çabuk olalım, çocuklar kum havuzunda.',
     lost: 'Biri ağlıyordu, baştan söyler misin?',
     coffee: 'Schütz’e pusetle rahat giriliyor.',
@@ -826,16 +826,16 @@ export const CASHIERS = [
 ];
 
 /**
- * The three who clear the tables in the café (src/actors/crew.js); invented like everyone here.
- * ash: said while emptying an ashtray. cup: what they say at your table, a talk of its own (`cup` in dialogue.js).
+ * The three who clear the tables in the café (src/actors/crew.js); the owner chose their names, all else is invented.
+ * With Melda at the till and Evrim at the coffee machine they are five. ash: said while emptying an ashtray. cup: what they say at your table, a talk of its own (`cup` in dialogue.js).
  */
 const crew = (name, voice, { cup, ...lines }) => ({ ...who(name, voice, lines), cup: who(name, voice, cup) });
 export const CREW = [
-  crew('Berke, salon', 'm4', {
+  crew('Ahmet, salon', 'm3', {
     hello: 'Hoş geldiniz! Masanız birazdan pırıl pırıl.',
     lost: 'Elimde bardaklar vardı, kaçırdım. Ne dediniz?',
     how: 'Turbo moddayım. Bugün altmış masa sildim, sayıyorum.',
-    job: 'Siliyorum, topluyorum, tekrar siliyorum. Kollarım spor salonu görmedi ama görmüş gibi.',
+    job: 'Siliyorum, topluyorum, tekrar siliyorum. Masalar benden kaçamıyor.',
     boss: 'Ceyda Hanım kahveyi kokusundan tanır. Yanlış çekersem kapıdan anlıyor.',
     coffee: 'Ice Americano. Koşarken dökülmeyen tek kahve, denedim.',
     robots: 'Bezle üstlerine yürüyorum, parlak yüzeye dayanamıyorlar.',
@@ -850,11 +850,11 @@ export const CREW = [
       keep: 'Tamamdır, acelesi yok. Keyfinize bakın.',
     },
   }),
-  crew('Simge, salon', 'w6', {
+  crew('Tuğba, salon', 'w6', {
     hello: 'Merhaba, hoş geldiniz. Bir isteğiniz var mıydı?',
     lost: 'Müzik biraz açık, tekrar eder misiniz?',
     how: 'Güzel gidiyor. Cam kenarı doldu, demek ki hava güzel.',
-    job: 'Boş bardak görünce dayanamıyorum. Evde de böyleyim, herkes şikâyetçi.',
+    job: 'Boş bardak görünce dayanamıyorum, elim kendiliğinden gidiyor.',
     boss: 'Ceyda Hanım bizimle birlikte masa siler. Böyle patron zor bulunur.',
     coffee: 'Cappuccino. Köpüğünü kaşıkla yiyenleri de yargılamıyorum.',
     robots: 'Kapıda durup bakıyorlar. Ben de onlara servis bezini sallıyorum.',
@@ -869,16 +869,16 @@ export const CREW = [
       keep: 'Elbette, siz rahatınıza bakın.',
     },
   }),
-  crew('Tarık, salon', 'm5', {
+  crew('Ebru, salon', 'w1', {
     hello: 'Buyurun, hoş geldiniz. Kolunuzu kaldırın, orayı yeni sildim.',
     lost: 'Küllüğe odaklanmıştım, bir daha alayım.',
     how: 'Sakin. Bir bezim var, bir de hedeflerim.',
     job: 'Küllük işi bende. Terası bana sorun, hangi masa ne kadar içiyor bilirim.',
-    boss: 'Ceyda Hanım ilk gün bana espresso yaptırdı. İçti, sonra küllükleri verdi.',
+    boss: 'Ceyda Hanım terası bana emanet etti. Küllükler de dahil.',
     coffee: 'Türk kahvesi, orta. Falına bakamam ama fincanı güzel yıkarım.',
     robots: 'Biri terasa girdi, küllüğü uzattım. Anlamadı, gitti.',
     again: 'Plak takıldı galiba, aynı yerdeyiz.',
-    thanks: 'Eyvallah, sağ olun.',
+    thanks: 'Sağ olun, afiyetle için.',
     bye: 'Güle güle, yolunuz açık olsun.',
     ash: 'Küllük dolmuş, bir boşaltıp geleyim.',
     cup: {

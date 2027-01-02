@@ -44,6 +44,8 @@ export const tidyName = (t) =>
     .replace(/(^|[ -])(\p{L})/gu, (_, a, b) => a + b.toLocaleUpperCase('tr'));
 /** How her name is shown: over what she says and in the prompts. */
 export const CEYDA = 'Ceyda (Müdür)';
+/** Who takes your order; the same voice also speaks for the café in the story. */
+const TILL_NAME = 'Melda, barista';
 export const VOICES = {
   // rec: the voice in tools/voices.json that records the lines; k shifts pitch and tempo together on playback; fx: what the sound goes through
   hero: { rec: 'hero', k: 1 },
@@ -88,10 +90,9 @@ export const SPOKEN = [
   ['Cappuccino', 'Kapuçino'],
   ['Americano', 'Amerikano'],
   ['Flat White', 'Flet Vayt'],
-  ['Chai', 'Çay'],
+  ['Chai Tea', 'Çay Ti'],
   ['Mocha', 'Moka'],
-  ['Latte', 'Late'],
-  ['latte', 'late'],
+  ['Latte', 'latte'], // read as it is written: lat-te
   ['French Press', 'Frenç Pres'],
   ['Fairtrade', 'Fertreyd'],
   ['Bio', 'Biyo'],
@@ -143,7 +144,12 @@ export const MENU = [
   item('espresso', 'Espresso', "Espresso'nuz", ['espresso', 'ekspresso'], { model: 'espresso', energy: 44 }),
   item('flat-white', 'Flat White', "Flat White'ınız", ['flat white', 'flet vayt'], { model: 'mug', tone: 0xc49468, energy: 38 }),
   item('mocha', 'Mocha', "Mocha'nız", ['mocha', 'moka'], { model: 'mug', tone: 0x6b3e22, energy: 38, mood: 10 }),
-  item('chai', 'Chai Latte', "Chai Latte'niz", ['chai', 'chai latte'], { model: 'mug', tone: 0xc08d55, energy: 26, mood: 12 }),
+  item('chai', 'Chai Tea Latte', "Chai Tea Latte'niz", ['chai', 'cai', 'chai latte', 'chai tea latte', 'cai tea latte', 'cay tea latte'], {
+    model: 'mug',
+    tone: 0xc08d55,
+    energy: 26,
+    mood: 12,
+  }),
   item('cikolata', 'Sıcak çikolata', 'Sıcak çikolatanız', ['sicak cikolata'], {
     model: 'mug',
     tone: 0x4a2413,
@@ -182,7 +188,7 @@ const thanks = { id: 'thanks', keys: ['tesekkur', 'sagol', 'sag ol', 'eyvallah']
 /** keys: every word of a key must begin some word of the sentence; the longest match wins. */
 export const PEOPLE = {
   barista: {
-    name: 'Barista',
+    name: TILL_NAME,
     hello: GREET.map((g) => `${g}, Kaffee Schütz'e hoş geldiniz. Ne alırsınız?`),
     lost: ['Kusura bakmayın, tam anlayamadım. Ne hazırlayayım?', 'Bir daha söyler misiniz efendim?'],
     menu: true,
@@ -445,7 +451,7 @@ export const PEOPLE = {
           'Merkezi Avusturya’da, Mödling’de. Viyana’nın hemen güneyinde küçük bir şehir.',
           'Türkiye’deki ilk şube iki bin yirmide Koşuyolu’nda açıldı.',
         ],
-        options: ['name', 'branches', 'roast', 'back'],
+        options: ['name', 'branches', 'roast', 'friends', 'back'],
       },
       {
         id: 'branches',
@@ -606,7 +612,7 @@ export const PEOPLE = {
       },
       {
         id: 'chai',
-        ask: 'Chai Latte’de kahve var mı?',
+        ask: 'Chai Tea Latte’de kahve var mı?',
         keys: ['chai', 'tarcin', 'baharat'],
         say: ['Yok. Siyah çay, tarçın, kakule, zencefil ve karanfil, üstüne sıcak süt.'],
       },
@@ -660,27 +666,44 @@ export const PEOPLE = {
       {
         id: 'staff',
         ask: 'Ekibin kimlerden oluşuyor?',
-        keys: ['ekip', 'calisan', 'garson', 'barista', 'personel', 'eleman'],
-        say: ['Kasada baristamız, salonda Berke, Simge ve Tarık. Üç kişiler, on kişilik iş çıkarıyorlar.'],
-        options: ['berke', 'simge', 'tarik', 'friends', 'back'],
+        keys: ['ekip', 'calisan', 'garson', 'barista', 'personel', 'eleman', 'isimleri', 'kim calis', 'kimler calis'],
+        say: ['Kasada Melda, kahve makinesinde Evrim var. Salonda da Ahmet, Ebru ve Tuğba.', 'Beş kişiler, on kişilik iş çıkarıyorlar.'],
+        options: ['melda', 'evrim', 'ahmet', 'ebru', 'tugba'],
       },
       {
-        id: 'berke',
-        ask: 'Berke nasıl biri?',
-        keys: ['berke'],
+        id: 'melda',
+        ask: 'Melda nerede duruyor?',
+        keys: ['melda'],
+        say: ['Kasada seni ilk o karşılar. Siparişini söyle, gerisini dert etme.'],
+        options: ['evrim', 'ahmet', 'ebru', 'tugba', 'back'],
+      },
+      {
+        id: 'evrim',
+        ask: 'Evrim ne yapıyor?',
+        keys: ['evrim'],
+        say: ['Kahve makinesinin başında. İçtiğin kahve onun elinden çıktı.'],
+        options: ['melda', 'ahmet', 'ebru', 'tugba', 'back'],
+      },
+      {
+        id: 'ahmet',
+        ask: 'Ahmet nasıl biri?',
+        keys: ['ahmet'],
         say: ['En hızlımız. Masayı sen kalkmadan silmeye başlar, alınma sakın.'],
+        options: ['melda', 'evrim', 'ebru', 'tugba', 'back'],
       },
       {
-        id: 'simge',
-        ask: 'Simge ne yapıyor?',
-        keys: ['simge'],
-        say: ['Simge kimin ne içtiğini unutmaz. Bardağın boşaldığını senden önce görür.'],
+        id: 'ebru',
+        ask: 'Ebru nasıl biri?',
+        keys: ['ebru'],
+        say: ['Terasın düzeni ondan sorulur. O varken küllükler hiç dolmaz.'],
+        options: ['melda', 'evrim', 'ahmet', 'tugba', 'back'],
       },
       {
-        id: 'tarik',
-        ask: 'Tarık yeni mi?',
-        keys: ['tarik'],
-        say: ['Yeni sayılır. Küllüklerin baş sorumlusu, bu görevi kendisi istedi.'],
+        id: 'tugba',
+        ask: 'Tuğba ne yapıyor?',
+        keys: ['tugba'],
+        say: ['Tuğba kimin ne içtiğini unutmaz. Bardağın boşaldığını senden önce görür.'],
+        options: ['melda', 'evrim', 'ahmet', 'ebru', 'back'],
       },
       {
         id: 'friends',
@@ -735,7 +758,7 @@ export const PEOPLE = {
       {
         id: 'order',
         keys: ['siparis', 'alabilir miyim', 'bir tane', 'ne kadar', 'fiyat', 'hesap'],
-        say: ['Siparişi kasada baristamız alıyor. Sıraya gir, hızlı ilerler.'],
+        say: ['Siparişi kasada Melda alıyor. Sıraya gir, hızlı ilerler.'],
       },
       {
         id: 'tea',
@@ -1025,18 +1048,18 @@ export const LINES = {
   intro: ['Radyo', 'radio', '{ad}, beni duyuyorsan: Schütz hâlâ bizim. AVM’nin köşesinde, turkuaz halkanın içinde.', 9],
   raid: ['Radyo', 'radio', 'ZİFİR gece bir bölgeyi geri aldı. Sıra sende.', 7],
   firstTea: [
-    'Barista',
+    TILL_NAME,
     'barista',
     'Önce ışıklar, sonra kapılar, sonra AVM. Artık her şeyi ZİFİR yönetiyor. Ama burayı göremiyor.',
     8,
   ],
   caught: [
-    'Barista',
+    TILL_NAME,
     'barista',
     'Seni dışarı atmışlar, biz de içeri aldık. Bir şeyler iç. Günlüğüne yazdığın gerçek bir alışkanlık sana kalkan verir.',
     9,
   ],
-  caughtAgain: ['Barista', 'barista', 'Yine mi? Eğilerek yürü, duvarların arkasını tara, onları yanlış yere gönder.', 7],
+  caughtAgain: [TILL_NAME, 'barista', 'Yine mi? Eğilerek yürü, duvarların arkasını tara, onları yanlış yere gönder.', 7],
   message: ['Simitçi', 'simitci', 'Mesaj simidin içinde. Sinyal yok, iz yok. Nermin Teyze’ye götür.', 6],
   delivered: [
     'Nermin Teyze',
@@ -1056,7 +1079,7 @@ export const LINES = {
   opIntro: ['Radyo', 'radio', 'Bugünün planı belli oldu. Gir, veriyi al ve çık. Çıkana kadar hiçbir şey senin değil.', 8],
   opMore: ['ZİFİR', 'zifir', 'Çantan doldu. Bir tane daha al. Ne olabilir ki?', 6],
   opBank: ['Radyo', 'radio', 'Veri bizde. ZİFİR bugün eli boş kaldı.', 6],
-  opCaught: ['Barista', 'barista', 'Çanta gitti ama sen buradasın. Nefes al, istersen yeniden denersin.', 7],
+  opCaught: [TILL_NAME, 'barista', 'Çanta gitti ama sen buradasın. Nefes al, istersen yeniden denersin.', 7],
   gold: ['Radyo', 'radio', 'Bütün mahalle bunu konuşuyor. Altın sende, {ad}!', 6],
   home: ['Cihaz', 'deck', 'Evdesin. Burada seni kimse görmüyor.', 5],
   idle: ['ZİFİR', 'zifir', 'Sistem beklemede. Sakinler bensiz idare ediyor. Büyüleyici.', 6],
@@ -1143,7 +1166,7 @@ const visit = [
     id: 'taste',
     ask: 'Kahveniz çok güzel olmuş.',
     keys: ['guzel olmus', 'cok guzel', 'eline saglik', 'begendim', 'lezzetli'],
-    say: ['Afiyet olsun! Baristaya söyleyeyim, bütün gün gülümser.'],
+    say: ['Afiyet olsun! Evrim’e söyleyeyim, bütün gün gülümser.'],
   },
   {
     id: 'think',

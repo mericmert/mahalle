@@ -257,7 +257,7 @@ export const menu = (seed) =>
       'Türk Kahvesi',
       'Filtre Kahve',
       'Cold Brew',
-      'Chai Latte',
+      'Chai Tea Latte',
       'Sıcak Çikolata',
       'Çay',
     ];

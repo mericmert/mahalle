@@ -94,6 +94,18 @@ test('Ceyda understands typed questions', () => {
   ])
     assert.deepEqual(at('ceyda').reply(said).lines, PEOPLE.ceyda.topics.find((q) => q.id === id).say, said);
 });
+test('Ceyda names everyone who works for her, and can be asked about each', () => {
+  const names = ['Melda', 'Evrim', 'Ahmet', 'Ebru', 'Tuğba'];
+  for (const said of ['Ekibin kimlerden oluşuyor?', 'çalışanların isimleri ne', 'burada kimler çalışıyor', 'garsonların adı ne']) {
+    const t = at('ceyda'),
+      text = t.reply(said).lines.join(' ');
+    for (const n of names) {
+      assert.ok(text.includes(n), `${said}: ${n}`);
+      assert.ok(t.options.some((o) => o.includes(n)), n);
+    }
+  }
+  for (const n of names) assert.equal(at('ceyda').reply(`${n} kim`).lines[0], PEOPLE.ceyda.topics.find((q) => q.id === norm(n)).say[0]);
+});
 test('Ceyda on her rounds: every guest has an answer, and every opening of hers can be answered', () => {
   for (const [id, q] of EVERYONE) if (id === 'guest') for (const k of ['well', 'drink', 'busy', 'robots']) assert.ok(q[k], `${q.name}: ${k}`);
   for (const k of ['well', 'drink', 'busy', 'robots']) assert.ok(ROUNDS[k].ask.length && ROUNDS[k].close.length, k);

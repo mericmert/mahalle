@@ -5,7 +5,7 @@ import { Laptop } from './laptop.js';
 import { Box3, Vector3 } from 'three';
 import { clamp, damp, dampAngle, rng, wrapAngle } from '../core/mathx.js';
 import { toWorld, toLocal, floorAt, deskAt, TILL } from '../world/cafeMap.js';
-import { MENU, YES_SIR } from '../data/dialogue.js';
+import { MENU, PEOPLE, YES_SIR } from '../data/dialogue.js';
 import { GUESTS, OWNERS, introduce } from '../data/people.js';
 import { DOGS } from '../data/places.js';
 import { partOf } from '../game/talk.js';
@@ -213,7 +213,7 @@ export class Cafe {
     // Characters: dog owners have theirs, the others take turns (see data/people.js)
     for (const q of DOGS) if (q.guest !== undefined) this.list[q.guest].who = OWNERS[q.name];
     this.known = introduce(this.list, GUESTS);
-    // The second barista works the machine and brings cups to the pick-up end.
+    // Evrim, the second barista, works the machine and brings cups to the pick-up end.
     const h = new Humanoid({ face: 2, top: 0x17181a, apron: 0x5a3a2a, bottom: 0x23262b, shoes: 0x1b1b1d, tee: true });
     scene.add(h.root);
     this.maker = { h, lx: -17.4, goal: -17.4, v: 0, t: 0, yaw: 0 };
@@ -529,7 +529,7 @@ export class Cafe {
       } else if (this.said === 1 && t > 2.9) {
         this.said = 2;
         this.barista.talk = 1.6;
-        this.speak('barista', YES_SIR[partOf(hour)], TILL, 'Barista', player);
+        this.speak('barista', YES_SIR[partOf(hour)], TILL, PEOPLE.barista.name, player);
       }
       if (t > 4.9) {
         this.at = null;

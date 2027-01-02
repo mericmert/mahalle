@@ -85,7 +85,7 @@ coffee is made: about 50 topics, most of them reached through her answers. Every
 makes a round of the tables, terrace and work area included: she asks the guests how they are, hears their answer and says goodbye to
 those who leave. If you sit or stand in Schütz for a while she comes to you as well; press E to answer, or carry on and she leaves you be.
 
-**The three who clear the tables:** Berke, Simge and Tarık carry off empty cups, wipe tables and empty the ashtrays into the bin by the
+**The staff:** Melda is at the till, Evrim at the coffee machine. Ahmet, Ebru and Tuğba carry off empty cups, wipe tables and empty the ashtrays into the bin by the
 inner door. Guests leave their cups behind when they go. If you sit in Schütz with an empty cup in front of you, or with your drink
 nearly gone, one of them comes and asks whether they may take it. Press E to answer. If you say no, they do not ask again
 for that cup. You can talk to them at other times too.
@@ -216,7 +216,7 @@ Apart from the car park ramp the ground is flat; the real area is not. Map data 
 
 On the title screen you choose a man or a woman, dark-haired or blond; the other three are invented, the dark-haired man is the original. The woman has a ponytail, a fringe and freckles. The original’s face, hair and black T-shirt are modelled by hand in code after a portrait
 you chose. Aleyna, Koda, Meriç, Mehmet and Ceyda were modelled the same way from the pictures you gave; their shoes, Meriç's
-trousers, the back of Mehmet's shirt and everything they say or do are invented. So is Ceyda owning the café, as are its three workers. The photos are not in the project; body, backpack and wrist deck are invented.
+trousers, the back of Mehmet's shirt and everything they say or do are invented. So is Ceyda owning the café, as is everything about its five workers except their names. The photos are not in the project; body, backpack and wrist deck are invented.
 
 ## Known limitations
 
