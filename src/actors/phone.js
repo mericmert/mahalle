@@ -1,0 +1,72 @@
+import * as THREE from 'three';
+import { part, fuse, soft, box } from '../core/geo.js';
+import { draw, text } from '../world/signs.js';
+
+const W = 0.076,
+  H = 0.158,
+  D = 0.009,
+  UP = 0.048; // the hand closes round the lower half
+
+/** What is on the screen while hacking: a wave, a few lines of code and a bar. */
+const picture = () =>
+  draw(192, 400, (g, w, h) => {
+    g.fillStyle = '#07191a';
+    g.fillRect(0, 0, w, h);
+    text(g, 'HACK', w / 2, 40, 30, '#25e0bd');
+    g.lineWidth = 6;
+    for (const [tint, n, a] of [
+      ['#ff5a4a', 2, 34],
+      ['#25e0bd', 3, 26],
+    ]) {
+      g.strokeStyle = tint;
+      g.beginPath();
+      for (let x = 12; x <= w - 12; x += 4) g.lineTo(x, 130 + Math.sin((x / w) * Math.PI * 2 * n) * a);
+      g.stroke();
+    }
+    for (let i = 0; i < 7; i++) {
+      g.fillStyle = i % 3 ? '#1f6f66' : '#f2a541';
+      g.fillRect(18, 206 + i * 20, 50 + ((i * 47) % 96), 8);
+    }
+    g.fillStyle = '#12393a';
+    g.fillRect(18, 360, w - 36, 14);
+    g.fillStyle = '#25e0bd';
+    g.fillRect(18, 360, (w - 36) * 0.62, 14);
+  });
+
+/**
+ * The player's phone, to hold like the cups in treats.js: the origin is where the hand closes, y is up, the screen looks
+ * towards -z, at whoever holds it. `hold` is how far it is raised: 0 in the pocket (not drawn), 1 in front of the chest.
+ * When it comes out and goes away: Hands in game/hands.js.
+ */
+export function buildPhone() {
+  const group = new THREE.Group(),
+    add = (geo, m) => {
+      const q = new THREE.Mesh(geo, m);
+      q.castShadow = true;
+      group.add(q);
+      return q;
+    },
+    shell = fuse([
+      part(soft(W, H, D, 0.004), 0x15181b, { p: [0, UP, 0] }),
+      part(box(0.026, 0.026, 0.003), 0x2a2f34, { p: [0.019, UP + 0.058, D / 2 + 0.001] }), // cameras
+    ]);
+  add(shell, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.3, metalness: 0.4 }));
+  const view = add(new THREE.PlaneGeometry(W - 0.007, H - 0.009), new THREE.MeshBasicMaterial({ map: picture() }));
+  view.position.set(0, UP, -D / 2 - 0.0007);
+  view.rotation.y = Math.PI;
+  view.castShadow = false;
+  return {
+    group,
+    phone: true,
+    hold: 0,
+    k: 0,
+    sip: 0,
+    level: 1,
+    rest: 0.62,
+    eat: 0,
+    tip: 0,
+    home: [0.045, 0.3, 0.31],
+    axis: new THREE.Vector3(0, 1, 0),
+    mouth: (v) => v.set(0, 0, 0),
+  };
+}

@@ -3,10 +3,10 @@ import { heroHead, SKIN } from './heroHead.js';
 
 /**
  * How the player's character looks, as chosen on the title screen. The dark-haired man is the original, modelled after the
- * portrait the player chose; the other three are invented. All wear the same backpack and wrist deck; the women have a top of
+ * portrait the player chose; the other three are invented. All wear the same backpack; the women have a top of
  * their own colour.
  */
-const CLOTHES = { deck: true, pack: true, top: 0x1b1c1f, bottom: 0x353b48, shoes: 0xe9ecee, accent: 0xe8973a };
+const CLOTHES = { glow: true, pack: true, top: 0x1b1c1f, bottom: 0x353b48, shoes: 0xe9ecee, accent: 0xe8973a };
 
 const FAIR = { fair: true, browTone: '126,92,56' },
   BLUE = ['#2d4a5a', '#6d93a6', '#1f3846'];

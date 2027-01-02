@@ -29,12 +29,14 @@ export const hacking = {
   scan() {
     if (this.scanCool) return;
     this.scanCool = 8;
+    this.hands.glance();
     this.robots.scan = 6;
     this.takeover.pulse(this.p.pos.x, this.p.pos.z, 60);
     this.audio.scan();
   },
   lure() {
     if (!this.spend(toolCost(this.s, 'lure'))) return;
+    this.hands.glance();
     const y = this.cam.yaw,
       p = this.p.pos,
       d = Math.max(2, this.world.raycast(p.x, p.z, Math.sin(y), Math.cos(y), 13, 1) - 0.8),
@@ -52,12 +54,14 @@ export const hacking = {
     if (!r) return this.ui.toast('Menzildeki bir robota bak');
     if (r.stun > 0 || !this.spend(toolCost(this.s, 'freeze'))) return;
     r.stun = 12;
+    this.hands.glance();
     this.audio.zap();
     this.takeover.pulse(r.x, r.z, 4);
   },
   blackout() {
     if (!has(this.s, 'blackout')) return this.ui.toast('Karartma kilitli. Geliştirmeler için K’ye bas.');
     if (!this.spend(toolCost(this.s, 'blackout'))) return;
+    this.hands.glance();
     const p = this.p.pos;
     for (const r of this.robots.list)
       if (r.hostile && Math.hypot(r.x - p.x, r.z - p.z) < 30) {
@@ -87,7 +91,7 @@ export const hacking = {
     this.p.v = 0;
     this.p.sneak = false;
     this.openPanel(() => (v = this.ui.game(title, WAYS[kind].hint)), quit);
-    this.activity = (dt, held, axis) => {
+    this.activity = this.onPhone = (dt, held, axis) => {
       const e = m.done
         ? null
         : kind === 'tune'

@@ -1,18 +1,26 @@
 import { treat, bite, handOf, savedHands, MODELS } from './treats.js';
 import { build } from '../actors/treats.js';
+import { buildPhone } from '../actors/phone.js';
 
 const ease = (k) => {
     k = Math.max(0, Math.min(1, k));
     return k * k * (3 - 2 * k);
   },
+  RAISE = 0.32, // seconds to get the phone out
   lc = (s) => s.charAt(0).toLocaleLowerCase('tr') + s.slice(1);
-/** What the player is holding, and the act of drinking or eating it. Runs on top of the director. */
+/**
+ * What the player is holding, and the act of drinking or eating it. Runs on top of the director.
+ * The phone stays in a pocket and comes out while something is being hacked (d.onPhone) or for a moment after `glance`.
+ */
 export class Hands {
   constructor(d) {
     this.d = d;
     this.t = 0;
     this.act = null;
     this.items = { R: null, L: null };
+    this.phone = buildPhone();
+    this.side = null; // the hand with the phone in it; whatever that hand had is back when the phone is away
+    this.look = this.up = 0;
     d.s.hands = savedHands(d.s.hands);
     for (const k of ['R', 'L']) if (d.s.hands[k]) this.show(k);
   }
@@ -27,8 +35,39 @@ export class Hands {
       it.set(it.level);
     }
     if (this.act?.k === k) this.stop();
+    if (this.side === k) this.up = 0;
+    this.side = this.side === k ? null : this.side;
     this.d.p.h.take(k, it);
     if (k === 'L') this.d.p.stow(!!it);
+  }
+  /** Take the phone out for a moment: a quick tool was used. */
+  glance() {
+    this.look = 1.1;
+  }
+  pocket() {
+    const k = this.side;
+    this.side = null;
+    this.up = this.look = 0;
+    this.d.p.h.take(k, this.items[k]);
+    if (k === 'L') this.d.p.stow(!!this.items.L);
+  }
+  call(dt) {
+    const d = this.d,
+      H = d.s.hands;
+    this.look = Math.max(0, this.look - dt);
+    const hacking = !!d.activity && d.activity === d.onPhone,
+      out = (hacking || (this.look > 0 && !this.act)) && !d.p.aboard;
+    this.phone.work = hacking && out; // the camera comes round (followCamera.js)
+    if (out && !this.side) {
+      // the left hand, unless only that one is taken
+      const k = (this.side = this.act ? (this.act.k === 'L' ? 'R' : 'L') : H.L && !H.R ? 'R' : 'L');
+      d.p.h.take(k, this.phone);
+      if (k === 'L') d.p.stow(true);
+    }
+    if (!this.side) return;
+    this.up = Math.max(0, Math.min(1, this.up + (out ? dt : -dt) / RAISE));
+    this.phone.hold = ease(this.up);
+    if (!this.up || d.p.aboard) this.pocket();
   }
   /** Put a new drink or snack in the hand it belongs to. */
   take(t) {
@@ -57,6 +96,7 @@ export class Hands {
         k === 'R' ? 'Elin boş. Kaffee Schütz’den bir şey al.' : 'Elinde yiyecek yok. Simitçiye ya da Kaffee Schütz’e uğra.',
       );
     if (d.p.aboard) return d.ui.toast(d.p.driving ? 'Önce arabadan in' : 'Önce scooter’dan in');
+    if (this.side) this.pocket();
     const blow = t.heat > 0 ? 0.9 : 0;
     this.act = { k, treat: t, t: 0, blow, up: 0.42, at: k === 'R' ? 0.75 : 0.34, down: 0.45, from: t.left / t.of, fed: false };
     if (blow) d.audio.blow(0.4);
@@ -70,6 +110,7 @@ export class Hands {
   }
   update(dt) {
     this.t += dt;
+    this.call(dt);
     const d = this.d,
       H = d.s.hands;
     for (const k of ['R', 'L']) {
@@ -146,6 +187,11 @@ export class Hands {
       h.R.item.fog(0.4, 1);
       draw();
     }
+    this.phone.hold = 1;
+    h.take('L', this.phone);
+    h.animate(0, 0);
+    draw();
+    this.phone.hold = 0;
     h.take('R', was.R);
     h.take('L', was.L);
   }

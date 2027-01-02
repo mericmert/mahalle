@@ -123,7 +123,7 @@ again. Seated, E takes the laptop out of your backpack and then opens the work m
 Code points raise your **code level** (0 to 10). Every level adds half a second to each hack. Chairs in WorkInn, the
 work area at the back, give 25% more points.
 
-**Hacking:** lay your wave on the red one and hold it there. Move the mouse (left and right for pitch,
+**Hacking:** you take your phone out of your pocket, and it goes back when you are done. Lay your wave on the red one and hold it there. Move the mouse (left and right for pitch,
 up and down for height) or use W A S D.
 The street keeps moving while you do it.
 
@@ -216,7 +216,7 @@ Apart from the car park ramp the ground is flat; the real area is not. Map data 
 
 On the title screen you choose a man or a woman, dark-haired or blond; the other three are invented, the dark-haired man is the original. The woman has a ponytail, a fringe and freckles. The original’s face, hair and black T-shirt are modelled by hand in code after a portrait
 you chose. Aleyna, Koda, Meriç, Mehmet and Ceyda were modelled the same way from the pictures you gave; their shoes, Meriç's
-trousers, the back of Mehmet's shirt and everything they say or do are invented. So is Ceyda owning the café, as is everything about its five workers except their names. The photos are not in the project; body, backpack and wrist deck are invented.
+trousers, the back of Mehmet's shirt and everything they say or do are invented. So is Ceyda owning the café, as is everything about its five workers except their names. The photos are not in the project; body, backpack and phone are invented.
 
 ## Known limitations
 

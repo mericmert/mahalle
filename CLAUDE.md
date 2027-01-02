@@ -37,6 +37,7 @@ Bots run in the browser on `/?debug`, for example `(await import('/tests/people.
 | `people.js`, `drive.js`, `desk.js` | talks, queue, whole menu, `dogs()`, `friends()`; car, petrol, car park, drift; every chair, laptop, coding |
 | `garage.js` | `garage(runs, seed)`: reckless driving and walking in the car park; every number but `runs` must be 0 |
 | `crew.js` | `ceyda()`: every topic; `host(minutes)`: her rounds, and that she comes to you; `crew(minutes)`: cups, ashtrays, the question at your table, nobody in the furniture |
+| `phone.js` | `phone()`: out while hacking, back in the pocket, and both hands as they were |
 | `operation.js` | `operation()`, `sites()`, `devices()`, `simit()`, `lap()`, `drift()`, `flat()`, `indoorsFuzz()` (random keys at home); `solve.js` plays any hacking screen |
 | `traffic.js` | `lights()`: who crosses on which colour; `taxis()`: people get in and out; `park()` lines up the service vehicles |
 | `mallBot.js` | `mall()` tries every counter, seat, screen, escalator and the lift; `mallFuzz(seconds, seed)` random keys on all floors. `mallView.js`: `enter()`, `look(from, to, fov)` in the mall's own metres for pictures |
@@ -76,6 +77,7 @@ On `/?debug`, `window.__game` has every part of the running game. `__game.step(s
 | Talks: lines / matching / flow | `src/data/dialogue.js` / `src/game/talk.js` / `chat.js` |
 | Who the passers-by, guests, dog owners, guards and attendants are, and their own answers | `src/data/people.js`; a test fails if two people share a line |
 | Food and drink: portions / act / models | `src/game/treats.js` / `hands.js` / `src/actors/treats.js` |
+| The player's phone | `src/actors/phone.js` (model), `call()` in `hands.js` (out of the pocket while `director.onPhone` runs, a glance for the quick tools), `dial()` in `humanoid.js` (arms), `showPhone()` in `followCamera.js` (side view). The owner wants nothing strapped to the arm |
 | Story steps | `src/game/story.js` |
 | Saved fields | `freshState()` in `src/game/state.js`; loading, backup, tabs in `src/core/store.js` |
 | Places, zones, robots, costs | `src/data/places.js`, `src/data/takeover.js` |

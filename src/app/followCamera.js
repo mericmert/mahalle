@@ -5,7 +5,10 @@ import { roofed, CEIL } from '../world/garage.js';
 import { FLAT, underRoof } from '../world/flat.js';
 
 const eye = new THREE.Vector3(),
-  fwd = new THREE.Vector3();
+  fwd = new THREE.Vector3(),
+  from = new THREE.Vector3(),
+  to = new THREE.Vector3(),
+  SIDE = 1.85; // radians from where the player looks: beside them and a little behind
 
 /** The camera behind the player: on foot, on the scooter, in the car, seated and in a talk. */
 export class FollowCamera {
@@ -16,6 +19,8 @@ export class FollowCamera {
     this.headY = 1.5;
     this.tilt = 0; // during a talk the view tips down, so people stand above the panel
     this.duck = 0; // the view sinks under the car park ceiling
+    this.swing = 0; // 1: beside the player, who is hacking on the phone
+    this.flank = null; // { s: 1 left or -1 right of the player, d: distance }
   }
   /** Degrees from top to bottom. An upright phone gets more, or it would see only a narrow strip of the street. */
   get fov() {
@@ -52,6 +57,49 @@ export class FollowCamera {
     if (this.ui.kind === 'talk') return car ? 6.3 : ride ? 5.6 : desk ? 2.3 : sit ? 3.6 : 2.7;
     const speed = Math.abs(this.player.v) * 0.09;
     return (car ? 6.3 + speed : ride ? 5.6 + speed : desk ? 2.3 : sit ? 3.6 : 4.3) * this.cam.zoom;
+  }
+  /**
+   * During a hack the view swings round to the side, so that the phone is seen next to the panel.
+   * Not on an upright screen: the panel fills it.
+   */
+  showPhone(dt) {
+    const { camera, player } = this,
+      { pos: p, yaw, h, world } = player,
+      on = camera.aspect >= 0.75 && !!(h.L.item?.work || h.R.item?.work);
+    // Where the lens goes, seen from the player: to their side, and on towards where they look. That moves them out of the middle.
+    const wide = Math.min(camera.aspect, 2.1),
+      out = 0.8 - 0.28 * clamp((wide - 0.9) / 0.6, 0, 1), // from the middle to the edge; the panel keeps its width
+      ahead = Math.tan((this.fov * Math.PI) / 360) * wide * out,
+      way = (s) => {
+        const a = yaw + s * SIDE;
+        return [Math.sin(a) - Math.cos(a) * ahead * s, Math.cos(a) + Math.sin(a) * ahead * s];
+      };
+    if (on && !this.flank) {
+      const long = Math.hypot(1, ahead),
+        room = (s) => {
+          const [x, z] = way(s);
+          return Math.min(2.35, (world.raycast(p.x, p.z, x / long, z / long, 2.35 * long + 0.35, p.y + 1.7, p.y) - 0.35) / long);
+        },
+        [l, r] = [room(1), room(-1)];
+      this.flank = l >= Math.min(r, 1.9) ? { s: 1, d: l } : { s: -1, d: r };
+    }
+    const q = this.flank;
+    if (!q) return;
+    this.swing = damp(this.swing, on && q.d > 1 ? 1 : 0, 5.5, dt);
+    if (!on && this.swing < 0.01) {
+      this.swing = 0;
+      this.flank = null;
+      return;
+    }
+    const k = this.swing,
+      a = yaw + q.s * SIDE,
+      [x, z] = way(q.s);
+    from.set(p.x + x * q.d, p.y + 1.55, p.z + z * q.d);
+    to.set(from.x - Math.sin(a) * q.d, p.y + 1.2, from.z - Math.cos(a) * q.d);
+    eye.copy(camera.position).addScaledVector(fwd, this.dist);
+    camera.position.lerp(from, k);
+    camera.lookAt(eye.lerp(to, k));
+    if (k > 0.5) player.root.visible = true;
   }
   update(dt, time) {
     const { camera, cam, player, ui } = this,
@@ -114,6 +162,7 @@ export class FollowCamera {
     eye.y -= this.tilt;
     camera.lookAt(eye);
     player.root.visible = this.dist > 0.9;
+    this.showPhone(dt);
 
     const v = Math.abs(player.v),
       fov = this.fov + (car ? v * 0.45 : ride ? v * 0.7 : player.v > 4 ? 3 : 0);

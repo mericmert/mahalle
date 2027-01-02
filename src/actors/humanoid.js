@@ -30,7 +30,8 @@ const T = new THREE.Vector3(),
   AX = new THREE.Vector3(1, 0, 0),
   AY = new THREE.Vector3(0, 1, 0),
   Qi = new THREE.Quaternion(),
-  Qt = new THREE.Quaternion();
+  Qt = new THREE.Quaternion(),
+  A = new THREE.Quaternion();
 
 /**
  * A 1.75 m figure with real joints (hips, knees, shoulders,
@@ -57,7 +58,7 @@ export class Humanoid {
       neck, // radius of the neckline
       eyelet = false, // rows of small holes in the top
       zip = false, // opens in front like a cardigan, with a pointed hem
-      deck = false,
+      glow = false, // light strips on the backpack
       denim = true,
       scale = 1,
     } = o;
@@ -111,13 +112,10 @@ export class Humanoid {
     this.phase = Math.random() * 6;
     this.w = { ride: 0, sit: 0, crouch: 0, air: 0, sneak: 0, drive: 0 };
     this.sneak = false;
-    if (deck) {
-      this.L.fore.add(mesh(part(box(0.1, 0.17, 0.035), 0x12171b, { p: [0.01, -0.12, 0.05] })));
-      this.screen = new THREE.Mesh(box(0.078, 0.14, 0.01), new THREE.MeshBasicMaterial({ color: 0x25e0bd }));
-      this.screen.position.set(0.01, -0.12, 0.071);
-      this.L.fore.add(this.screen);
+    if (glow) {
+      const light = new THREE.MeshBasicMaterial({ color: 0x25e0bd });
       for (const y of [0.2, 0.42]) {
-        const strip = new THREE.Mesh(box(0.15, 0.014, 0.012), this.screen.material);
+        const strip = new THREE.Mesh(box(0.15, 0.014, 0.012), light);
         strip.position.set(0, y - 0.02, y > 0.3 ? -0.264 : -0.3);
         this.pack?.add(strip);
         strip.position.y += 0.95;
@@ -234,14 +232,16 @@ export class Humanoid {
       this.head.rotation.x = 0.2;
     }
     if (!held) {
-      const k = Math.max(this.L.item?.k ?? 0, this.R.item?.k ?? 0);
-      this.head.rotation.x += this.nod ?? 0;
+      const look = this.L.item?.hold ?? this.R.item?.hold ?? 0, // eyes on the phone
+        k = Math.max(this.L.item?.k ?? 0, this.R.item?.k ?? 0, look * 0.8);
+      this.head.rotation.x += (this.nod ?? 0) + look * 0.3;
       this.head.rotation.y *= 1 - k;
       for (const [l, s] of [
         [this.L, 1],
         [this.R, -1],
       ])
-        if (l.item) this.wield(l, s, l.item, Math.sin(p * 2) * this.amp);
+        if (l.item?.phone) this.dial(l, s, l.item);
+        else if (l.item) this.wield(l, s, l.item, Math.sin(p * 2) * this.amp);
     }
     return Math.floor(prev / Math.PI) !== Math.floor(this.phase / Math.PI) && this.amp > 0.4; // footfall
   }
@@ -309,6 +309,32 @@ export class Humanoid {
     it.group.quaternion.copy(Qt).multiply(Qi);
     it.group.position.set(-s * 0.036, 0, 0.012).applyAxisAngle(AY, roll);
     it.group.position.y = -0.285;
+  }
+  /** Raise the phone (phone.js) as it.hold goes from 0 to 1, and type on it with the other hand if that one is free. */
+  dial(l, s, it) {
+    const o = l === this.L ? this.R : this.L,
+      free = !o.item,
+      blend = (q, a, x) => {
+        q.arm.quaternion.slerpQuaternions(a, Qi.copy(q.arm.quaternion), it.hold);
+        q.fore.rotation.x = mix(x, q.fore.rotation.x, it.hold);
+      };
+    it.group.visible = it.hold > 0.2;
+    let x = l.fore.rotation.x;
+    A.copy(l.arm.quaternion);
+    this.wield(l, s, it, 0);
+    blend(l, A, x);
+    if (!free) return;
+    const [hx, hy, hz] = it.home,
+      t = this.clock * 9;
+    x = o.fore.rotation.x;
+    A.copy(o.arm.quaternion);
+    T.set(
+      s * hx + Math.sin(t * 0.31) * 0.014,
+      hy + 0.045 + Math.sin(t * 0.47) * 0.02,
+      hz - 0.01 - Math.max(0, Math.sin(t)) * 0.014,
+    );
+    this.reach(o, -s, T.sub(o.arm.position), pole.set(-s * 0.6, -1, -0.2), 0.35);
+    blend(o, A, x);
   }
   /** Lay a hand on a point given in world space. Call after animate(). */
   touch(side, point) {
