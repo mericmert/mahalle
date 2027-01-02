@@ -1,7 +1,8 @@
 // Packs the whole game into one HTML file that needs no server and asks the network for nothing:
 //   node tools/make-single.mjs [out.html]        default: ../mahalle-tek-dosya.html
 // With --parts the voices go into two files beside it (sesler-1.txt, sesler-2.txt), for the public page: each stays below
-// 10 MB and the title shows before the voices have arrived. That page needs a server.
+// 10 MB and the title shows before the voices have arrived. That page needs a server. A third file, surum.txt, names the
+// version, so that a phone that kept an old copy of the page notices the new one at the same address (see newer() below).
 // Pictures, skies and voices are made smaller on the way; the originals in assets/ are only read. Needs a Mac (sips, afconvert)
 // or the voice model's Python on Windows (shrink.py), and esbuild: $ESBUILD, or a copy that is already on the PATH or in npm's npx cache. Nothing is downloaded.
 import { execFileSync, execFile } from 'node:child_process';
@@ -183,6 +184,72 @@ function before() {
     });
   }
 }
+/**
+ * Public page only: browsers, above all on phones, keep showing the copy they have. Ask the server which version is out; before
+ * play begins the page then loads itself again, during play it only offers to. The game saves itself when its page goes away.
+ */
+function newer(mine) {
+  const TRIED = 'mahalle.surum';
+  let busy = false,
+    later = '';
+  const playing = () => document.querySelector('#hud')?.hidden === false,
+    /** Put the new page in the browser's store. False while the server still hands out the old one. */
+    renew = async (v) => (await (await fetch(location.href.split('#')[0], { cache: 'reload' })).text()).includes(`data-surum="${v}"`),
+    offer = (v) => {
+      if (later === v || document.querySelector('#yeni')) return;
+      const p = document.createElement('div'),
+        add = (text, css, act) => {
+          const b = document.createElement('button');
+          b.textContent = text;
+          b.style.cssText = `font:inherit;border:0;border-radius:6px;padding:10px 14px;cursor:pointer;${css}`;
+          b.onclick = act;
+          p.append(b);
+          return b;
+        };
+      p.id = 'yeni';
+      p.setAttribute('role', 'status');
+      p.style.cssText =
+        'position:fixed;left:50%;top:36%;transform:translateX(-50%);z-index:60;display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:10px;' +
+        'width:max-content;max-width:86vw;padding:12px 16px;border-radius:8px;background:#134f49;color:#f8f1e1;font-weight:600;pointer-events:auto';
+      const text = document.createElement('span');
+      text.textContent = 'Oyunun yeni sürümü hazır.';
+      text.style.cssText = 'flex:1 0 100%;text-align:center';
+      p.append(text);
+      const go = add('Yenile', 'background:#f2a541;color:#20262b;font-weight:700', async () => {
+        go.textContent = 'Yükleniyor';
+        go.disabled = true;
+        await renew(v).catch(() => false);
+        location.reload();
+      });
+      add('Sonra', 'background:transparent;color:inherit', () => {
+        later = v;
+        p.remove();
+      });
+      document.body.append(p);
+    },
+    check = async () => {
+      if (busy || document.hidden) return;
+      busy = true;
+      try {
+        const q = await fetch(`surum.txt?${Date.now()}`, { cache: 'no-store' }),
+          v = q.ok ? (await q.text()).trim() : '';
+        if (!/^[0-9a-f]{10}$/.test(v) || v === mine) return;
+        if (playing()) return offer(v);
+        if (sessionStorage.getItem(TRIED) === v || !(await renew(v))) return; // once is enough: never in a circle
+        if (playing()) return offer(v);
+        sessionStorage.setItem(TRIED, v);
+        location.reload();
+      } catch {
+        /* no network, or no storage: play what is here */
+      } finally {
+        busy = false;
+      }
+    };
+  check();
+  document.addEventListener('visibilitychange', check);
+  addEventListener('pageshow', (e) => e.persisted && check());
+  setInterval(check, 600000);
+}
 let html = fs.readFileSync(at('index.html'), 'utf8');
 const swap = (from, to) => {
   if (html.split(from).length !== 2) throw new Error(`index.html changed: ${from}`);
@@ -208,6 +275,11 @@ swap(
   '<script type="module" src="src/main.js"></script>',
   `<script type="text/plain" id="assets" data-parts="${names.join(' ')}">\n${packed.join('\n')}\n</script>\n<script>(${before})();</script>\n<script type="module">\n${js}</script>`,
 );
+if (PARTS) {
+  const version = createHash('sha1').update(html + newer).digest('hex').slice(0, 10);
+  swap('<body>', `<body data-surum="${version}">\n<script>(${newer})('${version}');</script>`);
+  fs.writeFileSync(path.join(path.dirname(out), 'surum.txt'), version);
+}
 fs.writeFileSync(out, html);
 
 const size = (test) => (Object.entries(files).reduce((s, [k, b]) => s + (test.test(k) ? b.length : 0), 0) * 4) / 3e6;
