@@ -30,7 +30,7 @@ These are enough to play everything:
 | **E, or a click** | Whatever the prompt says: talk, order, queue, get in or out, hack the robot you look at |
 | X | Sip or bite what you hold; with both hands full it alternates |
 | Shift / Space | Run / jump (handbrake in the car) |
-| T / V | In the car: next radio station, next camera |
+| T / V / G | In the car: next radio station, next camera, next page on the CarPlay screen |
 | O | Today's operation and the trials |
 | J / M / Esc | Life log / map / menu with all keys |
 
@@ -47,12 +47,17 @@ signs and friends too, so the note above about sharing applies to it.
 
 **Touch:** the left thumb walks or drives (a stick appears where you touch), the right one looks around, two fingers zoom. Tap the
 prompt for what E does, the small map for the map, what you hold to sip or bite it. Buttons do the rest: run, jump or handbrake,
-hack, horn, log, deck, operation, menu; while driving, radio and camera take the place of log, deck and operation. Touch controls appear with the first touch and go away when you click a mouse.
+hack, horn, log, deck, operation, menu; while driving, radio, camera and (from the driver's seat) CarPlay take the place of log, deck and operation. Touch controls appear with the first touch and go away when you click a mouse.
 
 **Driving:** the white Polo is parked on the service lane in front of Brandium, near Kaffee Schütz.
 Walk up and press E. W and S accelerate and brake or reverse, A and D steer, Space is the
 handbrake, Shift goes faster, H is the horn. V changes the camera: behind, further back, the driver's seat, the bonnet, road level.
 In the last three the mouse turns your head, and after a moment without it you look ahead again.
+
+**From the driver's seat:** the three mirrors show what is really behind you. The dials show speed, engine speed, gear and petrol;
+the engine speed is made up from your speed. The screen in the middle runs CarPlay and opens on the map with the way to your goal
+along real streets: it says where to turn and how far it is, and keeps to one-way streets wherever the map allows it. G turns the
+page: map, home, now playing, apps (a picture only). It stays on the page you chose. The icons are drawn for this game, they are not Apple's.
 
 **Radio:** T goes through five real stations, Metro FM, Kral FM, Power Türk, Süper FM and Best FM, and then off. You hear the
 stations' own live streams, so it needs the internet, uses data while it plays and starts a few seconds late. It is off until you
@@ -61,6 +66,7 @@ sites (canliradyo.live and canlitv.com, read 2 Jan 2027), which is not an offici
 
 **The second car:** the raffle car on floor −1 of the mall is a Mercedes-Benz A 200. Hack its lock and it is yours: it waits at the
 VALE booth on the service lane. It is a little faster than the Polo and has its own tank. B shows where the nearer car is, B again the other one.
+E at the VALE booth brings a car you left somewhere: the Polo, or whichever you choose once the Mercedes is yours.
 
 **Drifting:** above about 35 km/h, turn and tap Space for half a second. Keep W and the steering key
 down to hold the slide; let go of the steering to grip again. A clean drift shows its length and angle
@@ -95,7 +101,7 @@ coffee is made: about 50 topics, most of them reached through her answers. Every
 makes a round of the tables, terrace and work area included: she asks the guests how they are, hears their answer and says goodbye to
 those who leave. If you sit or stand in Schütz for a while she comes to you as well; press E to answer, or carry on and she leaves you be.
 
-**The staff:** Melda is at the till, Evrim at the coffee machine. Ahmet, Ebru and Tuğba carry off empty cups, wipe tables and empty the ashtrays into the bin by the
+**The staff:** Melda is at the till, Evrim at the coffee machine; stand at the counter left of the till, or in front of Evrim, for a chat without queueing. Ahmet, Ebru and Tuğba carry off empty cups, wipe tables and empty the ashtrays into the bin by the
 inner door. Guests leave their cups behind when they go. If you sit in Schütz with an empty cup in front of you, or with your drink
 nearly gone, one of them comes and asks whether they may take it. Press E to answer. If you say no, they do not ask again
 for that cup. You can talk to them at other times too.
@@ -219,10 +225,12 @@ The in-game map (M) shows the same split.
 
 The Polo follows the facelifted 2021 model (on sale in Turkey from September 2021), built to its
 published size: 4074 x 1751 x 1451 mm, 2552 mm wheelbase. Its shape was drawn by eye from
-photos; trim, interior, petrol use and handling are approximations. The plate, 41 BM 789, is the one you gave.
+photos; petrol use and handling are approximations. The cabin follows Volkswagen's press photo of the facelift's dashboard by eye;
+what that photo does not show (doors, seats, roof, pedals) is invented in the same style. The plate, 41 BM 789, is the one you gave.
 
 The Mercedes follows the A 200 hatchback after its 2023 facelift, built to its published size: 4419 x 1796 x 1440 mm, 2729 mm
-wheelbase. Its shape, grille, lamps and cabin were drawn by eye and not checked against photos; colour, plate and handling are invented.
+wheelbase. Its shape, grille and lamps were drawn by eye and not checked against photos. The cabin follows a press photo of the
+2023 A-Class by eye: joined screens, round vents, steering wheel; its colours and what the photo does not show are invented. Colour, plate and handling are invented too.
 
 Apart from the car park ramp the ground is flat; the real area is not. Map data © OpenStreetMap contributors,
 [ODbL 1.0](https://www.openstreetmap.org/copyright). Keep that credit if you share the game.

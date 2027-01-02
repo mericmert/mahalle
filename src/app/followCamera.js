@@ -12,7 +12,7 @@ const eye = new THREE.Vector3(),
   way = new THREE.Euler(0, 0, 0, 'YXZ'),
   /** Cameras fixed to the car, by `state.view`: where they sit in it, and degrees from top to bottom. */
   MOUNTS = {
-    2: { at: () => [0.36, 1.2, -0.22], fov: 64 }, // the driver's eyes
+    2: { at: () => [0.36, 1.225, -0.22], fov: 64 }, // the driver's eyes
     3: { at: () => [0, 1.14, 0.98], fov: 58 }, // above the bonnet
     4: { at: (s) => [0, 0.5, s.L / 2 + 0.08], fov: 64 }, // in front of the grille
   },
@@ -30,6 +30,16 @@ export class FollowCamera {
     this.duck = 0; // the view sinks under the car park ceiling
     this.swing = 0; // 1: beside the player, who is hacking on the phone
     this.flank = null; // { s: 1 left or -1 right of the player, d: distance }
+  }
+  /** Looking out from the driver's seat. */
+  get seated() {
+    return this.carYaw !== null && this.state.view === 2;
+  }
+  /** How close to the lens things are still drawn: in the car the pillars and doors are at arm's length. */
+  near(metres) {
+    if (this.camera.near === metres) return;
+    this.camera.near = metres;
+    this.camera.updateProjectionMatrix();
   }
   /** Degrees from top to bottom. An upright phone gets more, or it would see only a narrow strip of the street. */
   get fov() {
@@ -115,6 +125,7 @@ export class FollowCamera {
     const { camera, cam, player } = this,
       { body, spec } = c.m,
       inside = this.state.view === 2;
+    this.near(inside ? 0.1 : 0.25);
     if (this.carYaw === null) {
       cam.yaw = c.yaw;
       cam.pitch = 0.04;
@@ -144,6 +155,7 @@ export class FollowCamera {
     if (mount) return this.mounted(dt, this.player.driving, mount);
     if (this.carYaw !== null) this.cam.pitch = 0.14;
     this.carYaw = null;
+    this.near(0.25);
     this.player.h.head.visible = true;
     const { camera, cam, player, ui } = this,
       { world } = player, // the street, or the inside of the mall

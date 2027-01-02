@@ -21,6 +21,7 @@ const KEYS = [
   'KeyX',
   'KeyV',
   'KeyT',
+  'KeyG',
   'KeyB',
   'KeyH',
   'KeyJ',

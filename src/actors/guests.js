@@ -1,14 +1,14 @@
 import { Humanoid } from './humanoid.js';
-import { build } from './treats.js';
+import { build, underside } from './treats.js';
 import { Smoke } from './smoke.js';
 import { Laptop } from './laptop.js';
-import { Box3, Vector3 } from 'three';
+import { Vector3 } from 'three';
 import { clamp, damp, dampAngle, rng, wrapAngle } from '../core/mathx.js';
 import { toWorld, toLocal, floorAt, deskAt, TILL } from '../world/cafeMap.js';
-import { MENU, PEOPLE, YES_SIR } from '../data/dialogue.js';
-import { GUESTS, OWNERS, introduce } from '../data/people.js';
+import { MENU, PEOPLE, YES } from '../data/dialogue.js';
+import { GUESTS, OWNERS, EVRIM, introduce } from '../data/people.js';
 import { DOGS } from '../data/places.js';
-import { partOf } from '../game/talk.js';
+import { fresh } from '../game/talk.js';
 
 const ease = (k) => {
   k = Math.max(0, Math.min(1, k));
@@ -216,7 +216,7 @@ export class Cafe {
     // Evrim, the second barista, works the machine and brings cups to the pick-up end.
     const h = new Humanoid({ face: 2, top: 0x17181a, apron: 0x5a3a2a, bottom: 0x23262b, shoes: 0x1b1b1d, tee: true });
     scene.add(h.root);
-    this.maker = { h, lx: -17.4, goal: -17.4, v: 0, t: 0, yaw: 0 };
+    this.maker = { h, who: EVRIM, hold: 0, ...W(-17.4, -10.35), lx: -17.4, goal: -17.4, v: 0, t: 0, yaw: 0 };
     // Some are already here when the game begins.
     const room = this.chairs.filter((c) => !c.smoke && !c.kept),
       terrace = this.chairs.filter((c) => c.smoke);
@@ -352,8 +352,7 @@ export class Cafe {
     cup.group.position.set(0, 0, 0);
     cup.group.rotation.set(0, 0, 0);
     cup.k = cup.sip = 0;
-    const low = new Box3().setFromObject(cup.group).min.y;
-    cup.group.position.set(q.x, q.y - low, q.z);
+    cup.group.position.set(q.x, q.y - underside(cup), q.z);
     this.scene.add(cup.group);
     g.cup = cup;
   }
@@ -526,12 +525,13 @@ export class Cafe {
         this.said = 1;
         me.h.talk = 1.8;
         this.speak(me.who.voice, me.order.want, me, me.who.name, player);
-      } else if (this.said === 1 && t > 2.9) {
+      } else if (this.said === 1 && t > 2.6) {
         this.said = 2;
-        this.barista.talk = 1.6;
-        this.speak('barista', YES_SIR[partOf(hour)], TILL, PEOPLE.barista.name, player);
+        this.barista.talk = 3;
+        this.speak('barista', fresh(this.r() < 0.6 ? me.order.says : YES), TILL, PEOPLE.barista.name, player, 4.5);
       }
-      if (t > 4.9) {
+      if (t > 5) {
+        // the next one needs a second or two to step up, so Melda can finish
         this.at = null;
         this.line.leave(me);
         const k = Math.max(0, this.pick.indexOf(null));
@@ -544,7 +544,7 @@ export class Cafe {
         this.maker.t = 2.5;
       }
     }
-    this.make(dt);
+    this.make(dt, player);
     this.smoke.update(dt, night, pixels);
     if (!this.mine) return;
     const s = this.slot,
@@ -630,9 +630,18 @@ export class Cafe {
       g.next = 5 + this.r() * 9;
     }
   }
-  make(dt) {
+  make(dt, player) {
     const m = this.maker,
       d = m.goal - m.lx;
+    if (m.hold > 0) {
+      // talking with the player across the counter
+      m.hold -= dt;
+      m.v = damp(m.v, 0, 9, dt);
+      m.yaw = dampAngle(m.yaw, Math.atan2(player.x - m.x, player.z - m.z) - TILL.yaw, 7, dt);
+      m.h.root.rotation.y = TILL.yaw + m.yaw;
+      m.h.animate(dt, 0);
+      return;
+    }
     m.t -= dt;
     if (m.t < 0 && Math.abs(d) < 0.1) {
       m.goal = m.goal < -18 ? -16.6 - this.r() : -19.2;
@@ -647,6 +656,8 @@ export class Cafe {
       dt,
     );
     const p = W(m.lx, -10.35);
+    m.x = p.x;
+    m.z = p.z;
     m.h.root.visible = true;
     m.h.root.position.set(p.x, 0.085, p.z);
     m.h.root.rotation.y = TILL.yaw + m.yaw;

@@ -35,9 +35,9 @@ Bots run in the browser on `/?debug`, for example `(await import('/tests/people.
 | `fuzz.js` | careless player: random keys, menus, places. Run after any change to input, panels or movement |
 | `playthrough.js` | the story from start to end, on `/?debug&fresh` |
 | `people.js`, `drive.js`, `desk.js` | talks, queue, whole menu, `dogs()`, `friends()`; car, petrol, car park, drift; every chair, laptop, coding |
-| `car.js` | `cars()`: every camera in both cars, feet, hands on the wheel; `radio()`: each station's live stream, needs the internet |
+| `car.js` | `cars()`: every camera in both cars, feet, hands on the wheel at speed, mirrors, pages of the screen; `valet()`: calling either car at the booth; `radio()`: each station's live stream, needs the internet |
 | `garage.js` | `garage(runs, seed)`: reckless driving and walking in the car park; every number but `runs` must be 0 |
-| `crew.js` | `ceyda()`: every topic; `host(minutes)`: her rounds, and that she comes to you; `crew(minutes)`: cups, ashtrays, the question at your table, nobody in the furniture |
+| `crew.js` | `ceyda()`: every topic; `host(minutes)`: her rounds, and that she comes to you; `staff()`: a talk with all five, cups on desks; `crew(minutes)`: cups, ashtrays, the question at your table, nobody in the furniture |
 | `phone.js` | `phone()`: out while hacking, back in the pocket, and both hands as they were |
 | `operation.js` | `operation()`, `sites()`, `devices()`, `simit()`, `lap()`, `drift()`, `flat()`, `indoorsFuzz()` (random keys at home); `solve.js` plays any hacking screen |
 | `traffic.js` | `lights()`: who crosses on which colour; `taxis()`: people get in and out; `park()` lines up the service vehicles |
@@ -85,6 +85,7 @@ On `/?debug`, `window.__game` has every part of the running game. `__game.step(s
 | Café layout: walls, floors, seats, doors | `src/world/cafeMap.js`; models in `schutz.js` (shopfront, counter room), `terrace.js` (smoking terrace, inner door), `workinn.js`; pictures in `cafeSigns.js` |
 | Aleyna, Meriç, Mehmet and Koda | `src/actors/friends.js` (looks, tables, gestures; face options in `heroHead.js`, polo shirt in `body.js`), `hair.js` (long and swept hair), `poodle.js` (curly coat); seats `FRIENDS` in `cafeMap.js`; lines in `dialogue.js`. Real people: keep their lines friendly and inside the game's story, state nothing about their lives |
 | Ceyda, who runs the café | `src/actors/ceydaLook.js` (looks; cheekbones, jaw and make-up are `glam` in `heroHead.js`, her slim body is `fitted` and the zip-up top `zip` in `body.js`, used by nobody else; `fitted` and part of `glam` also by the female player), `ceyda.js` (rounds of the tables, goodbyes, coming to you), place `HOST` in `cafeMap.js`; lines `PEOPLE.ceyda`, `PEOPLE.visit`, `ROUNDS`, `VISITS` in `dialogue.js`, each guest's answer `well` in `people.js`; `idle()` and `talkToCeyda()` in `director.js`. A real person too: same rule |
+| Melda and Evrim behind the counter | orders: `PEOPLE.barista`, `QUIPS`, `YES`, `ENJOY` in `dialogue.js`; chats: `PEOPLE.bar` with `MELDA` and `EVRIM` in `people.js`. The owner wants variety and jokes: `fresh()` in `talk.js` never repeats a line before all were heard |
 | Workers who clear tables | `src/actors/crew.js` (each job is a generator), `CREW` in `people.js`, their question to you: `finished()` and `answer()` in `director.js` |
 | Empty cups and ashtrays | `src/world/service.js`; a chair's empty cup is `chair.cup` |
 | Café guests: queue, seats, smoking | `src/actors/guests.js`, `src/actors/smoke.js` (puffs); the cigarette is a held item in `src/actors/treats.js`, for guests only |
@@ -96,7 +97,10 @@ On `/?debug`, `window.__game` has every part of the running game. `__game.step(s
 | The waving Turkish flag | `src/world/flag.js`, placed in `mall.js`; same wind as the trees |
 | Trees / grass / ground | `src/world/plants.js` / `grass.js` / `ground.js` |
 | Cars: shape / paint / parts / driving | `src/world/carSpecs.js` / `carPaint.js` / `cars.js` / `src/actors/car.js`, `src/core/tyres.js` |
-| The player's two cars | `MY_CARS` and `VIEWS` in `src/data/places.js`, `buildCar(type)` and `FIT` in `cars.js`, the Mercedes' picture in `mercPaint.js`, its displays in `dials.js`. `director.car` is the one in use, `useCar()` in `main.js` switches it and hands over the headlights. Won in `win()` in `src/game/mall.js` |
+| The player's two cars | `MY_CARS` and `VIEWS` in `src/data/places.js`, `buildCar(type)` and `FIT` in `cars.js`, the Mercedes' picture in `mercPaint.js`. `director.car` is the one in use, `useCar()` in `main.js` switches it and hands over the headlights. Won in `win()` in `src/game/mall.js`; called at the VALE booth by `valet()` in `activities.js`, nowhere else (the owner asked) |
+| Inside the two cars | `src/world/cabin.js` (colours in `TRIM`, one list of parts per material), after press photos. `hold()` in `humanoid.js` closes the hands round a rim of R 0.18 at `BAR`; `player.js` places the car first, or the hands trail behind at speed |
+| Screens in the car | `src/world/dials.js` (dials, when to redraw), `src/ui/carplay.js` (pages, icons of our own), `PAGES` in `places.js` (the owner wants the map first, and to stay on), `car()` in `map.js`, `src/core/navi.js` (the way along the streets) |
+| Mirrors | `src/world/mirrors.js`: one picture from the tail for all three, only in the driver's seat, every second or third frame. `eye.look` counts it as seen, or cars behind you would be missing |
 | Cameras while driving | `MOUNTS` and `mounted()` in `src/app/followCamera.js` |
 | Car radio | `src/data/radio.js` (real stations and their streams: ask the owner before changing the list), `src/core/radio.js` (its own audio element, off by default) |
 | Light, shadows, bloom | `src/core/post.js`, `src/world/sky.js` |

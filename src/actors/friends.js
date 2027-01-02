@@ -1,7 +1,7 @@
-import { Box3, Vector3, MeshStandardMaterial, Mesh } from 'three';
+import { Vector3, MeshStandardMaterial, Mesh } from 'three';
 import { Humanoid } from './humanoid.js';
 import { Dog } from './dogs.js';
-import { build } from './treats.js';
+import { build, underside } from './treats.js';
 import { heroHead } from './heroHead.js';
 import { wavyLengths } from './hair.js';
 import { FRIENDS, deskAt } from '../world/cafeMap.js';
@@ -123,7 +123,7 @@ export class Friends {
     }
     const glass = build('milk'),
       at = deskAt(FRIENDS.aleyna, 0.68, -0.17);
-    glass.group.position.set(at.x, at.y - new Box3().setFromObject(glass.group).min.y, at.z);
+    glass.group.position.set(at.x, at.y - underside(glass), at.z);
     scene.add(glass.group);
     this.chat = 4;
   }

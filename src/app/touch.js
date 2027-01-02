@@ -45,6 +45,7 @@ export class Touch {
     this.horn = button('Korna', press('KeyH'));
     this.radio = button('Radyo', press('KeyT'));
     this.view = button('Kamera', press('KeyV'));
+    this.pages = button('CarPlay', press('KeyG'));
     this.run = button('Koş', () => (input.sprint = !input.sprint));
     let up; // a quick tap can begin and end between two frames, so letting go waits a little
     this.jump = button('Zıpla', () => {
@@ -62,6 +63,7 @@ export class Touch {
         { id: 'chips' },
         this.radio,
         this.view,
+        this.pages,
         // While driving, the radio and the camera stand here instead
         ...(this.walking = [button('Günlük', press('KeyJ')), button('Cihaz', press('KeyK')), button('Operasyon', press('KeyO'))]),
         button('Menü', () => this.screens.mode === 'play' && this.pause()),
@@ -189,6 +191,7 @@ export class Touch {
     const target = !p.aboard && (d.target_ || d.wheels);
     this.hack.hidden = !target;
     this.horn.hidden = this.radio.hidden = this.view.hidden = !p.driving;
+    this.pages.hidden = !(p.driving && d.s.view === 2); // only where the screen can be read
     for (const b of this.walking) b.hidden = !!p.driving;
     this.label(this.radio, station(d.s.radio)?.name ?? 'Radyo');
     this.jump.hidden = p.riding;

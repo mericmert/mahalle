@@ -1,4 +1,4 @@
-import { PEOPLE, MENU, YES_SIR, SUGAR, FUEL, timeLine } from '../data/dialogue.js';
+import { PEOPLE, MENU, YES, SUGAR, FUEL, timeLine } from '../data/dialogue.js';
 
 /** Lower case without Turkish accents, so "Buzlu AMERİCANO" and "buzlu americano" match. */
 export const norm = (t) =>
@@ -29,12 +29,25 @@ export function best(text, list) {
 }
 export const partOf = (hour) => (hour >= 5 && hour < 11 ? 0 : hour >= 11 && hour < 18 ? 1 : 2);
 
+const left = new WeakMap();
+/** One line out of a list, in a new order each time round: none comes back before all were heard, or twice running. */
+export function fresh(list) {
+  let q = left.get(list);
+  if (!q?.rest.length) {
+    const rest = list.map((t) => [Math.random(), t]).sort((a, b) => a[0] - b[0]);
+    q = { rest: rest.map(([, t]) => t), last: q?.last };
+    if (q.rest.length > 1 && q.rest.at(-1) === q.last) q.rest.unshift(q.rest.pop());
+    left.set(list, q);
+  }
+  return (q.last = q.rest.pop());
+}
+
 /**
  * One conversation. `open()` and `reply(text)` return { lines, options, act, item, litres, end }.
  * No screen or sound in here; the director carries out what comes back.
  */
 export class Talk {
-  constructor(id, { hour = 12, foot = false, who = null, pick = (a) => a[Math.floor(Math.random() * a.length)] } = {}) {
+  constructor(id, { hour = 12, foot = false, who = null, pick = fresh } = {}) {
     this.p = PEOPLE[id];
     this.hour = hour;
     this.who = who; // the character from data/people.js, with their own answers
@@ -52,8 +65,9 @@ export class Talk {
       : this.shown.map((id) => this.topics.find((q) => q.id === id)).map((q) => q.want ?? q.ask);
   }
   open() {
+    const hello = this.who?.hello ?? (this.foot && this.p.helloFoot ? this.p.helloFoot : this.p.hello)[partOf(this.hour)];
     return {
-      lines: [this.who?.hello ?? (this.foot && this.p.helloFoot ? this.p.helloFoot : this.p.hello)[partOf(this.hour)]],
+      lines: [Array.isArray(hello) ? this.pick(hello) : hello],
       options: this.options,
     };
   }
@@ -86,18 +100,19 @@ export class Talk {
   answer(q) {
     const { who } = this,
       own = who?.[q.id];
+    if (q.any) return [this.pick(own ?? q.say)];
     if (who?.again && q.ask && !q.end && this.asked.has(q.id)) return [who.again];
     this.asked.add(q.id);
     if (q.act === 'time') return [own, timeLine(this.hour)].filter(Boolean);
     return own ? [own] : q.say;
   }
   yes() {
-    return YES_SIR[partOf(this.hour)];
+    return this.pick(YES);
   }
   order(m) {
     this.shown = this.p.first;
     return {
-      lines: this.greeted ? [m.making] : ((this.greeted = true), [this.yes(), m.making]),
+      lines: this.greeted ? [this.pick(m.says)] : ((this.greeted = true), [this.yes(), this.pick(m.says)]),
       options: this.options,
       act: 'order',
       item: m,

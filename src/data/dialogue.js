@@ -3,7 +3,7 @@
  * coffee; menu items are common café drinks, not the real Kaffee Schütz list. After changing a line, run `node tools/make-voices.mjs`
  * so that it gets a voice. A line without a recording is silent.
  */
-import { EVERYONE, CASHIERS } from './people.js';
+import { EVERYONE, CASHIERS, MELDA } from './people.js';
 /** The player's name. Lines say {ad}; recordings exist for this name, lines with any other name are silent. */
 export const NAME = 'Melih';
 /** However the name was typed ("melih"), use the spelling the recordings were made with. */
@@ -165,16 +165,120 @@ export const MENU = [
   }),
   item('kruvasan', 'Kruvasan', 'Kruvasanınız', ['kruvasan', 'croissant'], { model: 'kruvasan', energy: 28, mood: 12 }),
 ];
+/** What Melda says about an order, instead of always the same sentence. */
+const QUIPS = {
+  'ice-americano': [
+    'Bir Ice Americano. Buzları tek tek seçiyorum, şımarık değiller.',
+    'Ice Americano geliyor. Kahve serin, siz havalı.',
+  ],
+  americano: [
+    'Americano hazırlanıyor. Espresso suyla tanıştı, iyi anlaştılar.',
+    'Bir Americano. Sade insanların sade zevki, saygı duyarım.',
+  ],
+  'ice-latte': [
+    'Ice Latte geliyor. Süt üşüdü ama mızmızlanmıyor.',
+    'Bir Ice Latte. Dışı soğuk, içi yumuşacık, tam bir kedi.',
+  ],
+  latte: [
+    'Latte yapıyoruz. Köpüğe kalp çizeceğiz, patates çıkarsa kusura bakmayın.',
+    'Bir Latte. Sütü bol, derdi az.',
+  ],
+  'cold-brew': [
+    'Cold Brew on sekiz saat demlendi. Siz iki dakikada içeceksiniz, olsun.',
+    'Bir Cold Brew. Sabrın kahve hâli.',
+  ],
+  filtre: [
+    'Filtre kahve damla damla geliyor. Acelesi yok, karakteri böyle.',
+    'Bir filtre kahve. Ben filtresiz konuşurum, kahvem filtreli.',
+  ],
+  turk: [
+    'Türk kahvesi cezvede. Kırk yıl hatırı var, süreyi şimdi başlatıyorum.',
+    'Cezveden gözümü ayırmıyorum. Bir an başka yere baksam taşıyor.',
+  ],
+  cappuccino: [
+    'Cappuccino geliyor. Köpükten bıyık yapmak serbest.',
+    'Bir Cappuccino. Köpüğü bulutlardan aldık, kimseye söylemeyin.',
+  ],
+  espresso: [
+    'Espresso geliyor. Boyu kısa, sesi yüksek.',
+    'Bir Espresso. Gözünüzü kırpmadan için, sonra zaten kırpamazsınız.',
+  ],
+  'flat-white': [
+    'Flat White yapıyoruz. Adı düz ama kendisi pek derin.',
+    'Bir Flat White. Kahvelerin spor yapanı.',
+  ],
+  mocha: [
+    'Mocha geliyor. Kahve mi tatlı mı, o da karar veremedi.',
+    'Bir Mocha. Çikolatayı ölçüyle koyuyorum, ölçüm biraz bozuk.',
+  ],
+  chai: [
+    'Chai Tea Latte geliyor. Tarçın, zencefil, biraz da hava.',
+    'Bir Chai Tea Latte. Çay kahveciye girmiş, çok da sevmiş.',
+  ],
+  cikolata: [
+    'Sıcak çikolata geliyor. Yaş sınırı yok, sormadım bile.',
+    'Bir sıcak çikolata. Battaniyesi yok ama etkisi aynı.',
+  ],
+  limonata: [
+    'Limonata geliyor. Limonları biz sıktık, onlar bizi sıkmadı.',
+    'Bir limonata. Hayat limon verdi, biz de menüye koyduk.',
+  ],
+  su: [
+    'Su geliyor. Tarifi çok zor, dükkânın sırrı.',
+    'Bir su. En iddialı ürünümüz, şikâyet eden olmadı.',
+  ],
+  cheesecake: [
+    'Cheesecake geliyor. Diyet pazartesi başlıyor, hangi pazartesi demedim.',
+    'Bir dilim Cheesecake. Bölüşmek isteyen olursa tanımıyorum deyin.',
+  ],
+  kruvasan: [
+    'Kruvasan geliyor. Kırıntısı üstünüzde kalırsa aksesuar sayılır.',
+    'Bir kruvasan. Fransız ama Türkçe anlıyor.',
+  ],
+};
 const one = (m) => (/^(Ice|Filtre|Türk|Sıcak)/.test(m.name) ? m.name : m.name.charAt(0) + m.name.slice(1));
 for (const m of MENU) {
   m.want = `Bir ${one(m)} alabilir miyim?`;
   m.making = `Hemen bir ${one(m)} hazırlıyorum.`;
   m.done = `{ad}, ${m.yours} hazır. Afiyet olsun.`;
+  m.says = [m.making, ...QUIPS[m.id]];
 }
 
 /** part: 0 morning, 1 day, 2 evening */
 export const GREET = ['Günaydın', 'İyi günler', 'İyi akşamlar'];
-export const YES_SIR = GREET.map((g) => `Tabii ki efendim, ${g.toLocaleLowerCase('tr')}!`);
+/** Melda takes an order, and adds something when it is ready. Talk and the café draw from these without repeating one (fresh in game/talk.js). */
+export const YES = [
+  'Aldım siparişi, siz bir nefes alın.',
+  'Güzel seçim! Ben de olsam onu alırdım.',
+  'Not aldım. Aslında almadım ama aklımda.',
+  'Oldu bilin!',
+  'Siz isteyin yeter, gerisi bizim işimiz.',
+  'Derhal! Bu tezgâhta bekleyen tek şey fincanlar.',
+  'Bayıldım bu siparişe, hiç zorlanmayacağım.',
+  'Şak diye hazır. Şakası yok, gerçekten hızlıyız.',
+  'Evrim, duydun mu? Duymuş, başını salladı.',
+  'Siparişinizde güzel bir gün görüyorum.',
+  'Tamamdır! Bir kaşık da neşe ekliyorum, o bizden.',
+  'Bunu bugün yedinci kez duyuyorum, demek ki bir bildiğiniz var.',
+];
+export const ENJOY = [
+  'Dökmeden masaya varırsanız madalya veriyoruz.',
+  'Göz teması kurmayın, hemen bitiyor.',
+  'Beğenmezseniz bana söyleyin, beğenirseniz herkese.',
+  'Yavaş yavaş tadını çıkarın. Kaçmıyor, denedik.',
+  'Fotoğrafını çekecekseniz iyi profili sol taraf.',
+  'Bunu bitirince dünyayı kurtarabilirsiniz, acelesi yok.',
+  'Tarifi sır. Evrim bile bazen unutuyor.',
+];
+const WELCOME = [
+  'Hoş geldiniz! Kahve içmeden önemli karar vermeyin, önce siparişi alayım.',
+  'Hoş geldiniz. Yüzünüz kahve istiyor, hangisini istediğini siz söyleyin.',
+  'Sıra sizde, sahne sizin. Ne alırsınız?',
+  'Hoş geldiniz! Dışarıda robot, içeride köpük. Ne alırsınız?',
+  'Merhaba! Ben Melda, uykunuzun baş düşmanıyım. Ne içersiniz?',
+  'Bekliyordum sizi! Kime desem inanmıyor ama bekliyordum. Ne yapalım?',
+  'Hoş geldiniz! Uykuyla aranız nasıl, ona göre hazırlayayım.',
+];
 const HOURS = ['on iki', 'bir', 'iki', 'üç', 'dört', 'beş', 'altı', 'yedi', 'sekiz', 'dokuz', 'on', 'on bir'];
 export const timeLine = (h) => `Saat ${HOURS[Math.floor(h) % 12]} civarı.`;
 
@@ -184,16 +288,29 @@ const bye = {
   keys: ['gorusuruz', 'hosca kal', 'iyi gunler dilerim', 'bay bay', 'kolay gelsin gorusuruz'],
   end: true,
 };
+/** any: one line out of `say` each time, a new one when asked again. */
+const joke = {
+  id: 'joke',
+  ask: 'Bir espri patlatsana.',
+  keys: ['espri', 'saka', 'fikra', 'guldur', 'komik'],
+  any: true,
+};
 const thanks = { id: 'thanks', keys: ['tesekkur', 'sagol', 'sag ol', 'eyvallah'], say: ['Rica ederim.'] };
 /** keys: every word of a key must begin some word of the sentence; the longest match wins. */
 export const PEOPLE = {
   barista: {
     name: TILL_NAME,
-    hello: GREET.map((g) => `${g}, Kaffee Schütz'e hoş geldiniz. Ne alırsınız?`),
-    lost: ['Kusura bakmayın, tam anlayamadım. Ne hazırlayayım?', 'Bir daha söyler misiniz efendim?'],
+    hello: GREET.map((g) => [`${g}, Kaffee Schütz'e hoş geldiniz. Ne alırsınız?`, ...WELCOME]),
+    lost: [
+      'Kusura bakmayın, tam anlayamadım. Ne hazırlayayım?',
+      'Bir daha söyler misiniz efendim?',
+      'Makine tam o anda fışırdadı. Ne demiştiniz?',
+      'Bunu menüde bulamadım ama kulağa lezzetli geliyor. Kahve yapayım mı?',
+    ],
     menu: true,
-    first: ['ice-americano', 'americano', 'latte', 'tea', 'menu', 'bye'],
+    first: ['ice-americano', 'americano', 'latte', 'tea', 'menu', 'joke', 'bye'],
     topics: [
+      { ...joke, say: MELDA.joke },
       {
         id: 'tea',
         ask: 'Kendi çayımı doldurabilir miyim?',
@@ -800,7 +917,7 @@ export const PEOPLE = {
     name: 'Salon ekibi',
     hello: ['Günaydın, hoş geldiniz!', 'Hoş geldiniz!', 'İyi akşamlar, hoş geldiniz!'],
     lost: ['Efendim?', 'Kusura bakmayın, anlayamadım.'],
-    first: ['how', 'job', 'boss', 'coffee', 'robots', 'bye'],
+    first: ['how', 'job', 'boss', 'coffee', 'robots', 'joke', 'bye'],
     topics: [
       {
         id: 'how',
@@ -816,10 +933,31 @@ export const PEOPLE = {
       },
       { id: 'boss', ask: 'Ceyda nasıl bir patron?', keys: ['ceyda', 'patron', 'sahibi'], say: ['Çok iyi bir patron.'] },
       { id: 'coffee', ask: 'Ne içmemi önerirsin?', keys: ['oner', 'kahve', 'ne ic'], say: ['Latte güzeldir.'] },
+      { ...joke, say: ['Espriler molada.'] },
       { id: 'robots', ask: 'Robotlardan korkmuyor musun?', keys: ['robot', 'zifir', 'kork'], say: ['İçeride rahatız.'] },
       { id: 'hi', keys: ['merhaba', 'selam', 'gunaydin', 'iyi gunler', 'iyi aksamlar'], say: ['Merhaba!'] },
       { ...thanks, say: ['Rica ederim, afiyet olsun.'] },
       { ...bye, say: ['Görüşmek üzere!'] },
+    ],
+  },
+  /** A chat across the counter with Melda or Evrim, without queueing (MELDA and EVRIM in people.js). */
+  bar: {
+    name: 'Tezgâh ekibi',
+    hello: ['Günaydın!', 'Merhaba!', 'İyi akşamlar!'],
+    lost: ['Efendim, duyamadım?'],
+    first: ['how', 'machine', 'art', 'coffee', 'robots', 'joke', 'bye'],
+    topics: [
+      { id: 'how', ask: 'Kolay gelsin, nasıl gidiyor?', keys: ['nasil', 'naber', 'kolay gelsin', 'yogun'], say: ['İyi gidiyor.'] },
+      { id: 'machine', ask: 'Kahve makinesiyle aran nasıl?', keys: ['makine', 'buhar'], say: ['Aramız iyi.'] },
+      { id: 'art', ask: 'Köpüğe şekil yapabiliyor musun?', keys: ['kopuk', 'kopuge', 'sekil', 'kalp', 'desen'], say: ['Bazen.'] },
+      { id: 'coffee', ask: 'Ne içmemi önerirsin?', keys: ['oner', 'tavsiye', 'ne ic'], say: ['Canınız ne isterse.'] },
+      { id: 'robots', ask: 'Robotlardan korkmuyor musun?', keys: ['robot', 'zifir', 'kork'], say: ['İçeride rahatız.'] },
+      { id: 'boss', ask: 'Ceyda nasıl bir patron?', keys: ['ceyda', 'patron', 'mudur'], say: ['Çok iyi bir patron.'] },
+      { id: 'order', keys: ['siparis', 'alabilir miyim', 'istiyorum', 'kahve', 'latte', 'americano'], say: ['Siparişler kasada.'] },
+      { ...joke, say: ['Espriler molada.'] },
+      { id: 'hi', keys: ['merhaba', 'selam', 'gunaydin', 'iyi gunler', 'iyi aksamlar'], say: ['Merhaba, hoş geldiniz!'] },
+      { ...thanks, say: ['Rica ederim.'] },
+      { ...bye, say: ['Görüşürüz!'] },
     ],
   },
   /** One of them at your table: may they take the glass? */
@@ -1254,24 +1392,24 @@ export function recordings(name) {
   for (const q of VISITS) add('ceyda', q.say);
   for (const [id, p] of Object.entries(PEOPLE)) {
     for (const q of members(id)) {
-      for (const t of q.hello ? [] : [...p.hello, ...(p.helloFoot ?? [])]) add(q.voice, t);
+      for (const t of q.hello ? [] : [...p.hello.flat(), ...(p.helloFoot ?? [])]) add(q.voice, t);
       if (!q.lost) for (const t of p.lost) add(q.voice, t);
       for (const k of p.topics) for (const t of q[k.id] ? [] : (k.say ?? [])) add(q.voice, t);
-      for (const k of ['hello', 'lost', 'again', 'well', ...p.topics.map((n) => n.id)]) add(q.voice, q[k]);
+      for (const k of ['hello', 'lost', 'again', 'well', ...p.topics.map((n) => n.id)]) for (const t of [q[k]].flat()) add(q.voice, t);
       for (const t of [q.pet ?? [], q.ash ?? []].flat()) add(q.voice, t);
       if (id === 'passer' || id === 'guest') for (let h = 0; h < 12; h++) add(q.voice, timeLine(h));
       for (const o of q.orders ?? []) add(q.voice, MENU.find((m) => m.id === o).want);
     }
     for (const who of cast[id] ?? [])
-      for (const t of [...p.hello, ...(p.helloFoot ?? []), ...p.lost, ...p.topics.flatMap((q) => q.say ?? [])]) add(who, t);
+      for (const t of [...p.hello.flat(), ...(p.helloFoot ?? []), ...p.lost, ...p.topics.flatMap((q) => q.say ?? [])]) add(who, t);
     for (const q of p.topics) add('hero', q.ask);
   }
   for (const m of MENU) {
     add('hero', m.want);
-    add('barista', m.making);
+    for (const t of m.says) add('barista', t);
     add('barista', m.done);
   }
-  for (const t of [...YES_SIR, SUGAR.ask]) add('barista', t);
+  for (const t of [...YES, ...ENJOY, SUGAR.ask]) add('barista', t);
   for (const [t] of SUGAR.options) add('hero', t);
   for (const { voice: who } of members('pump')) for (const k of ['ok', 'full', 'done', 'part']) add(who, FUEL[k]);
   for (const k of ['low', 'none']) add('deck', FUEL[k]);

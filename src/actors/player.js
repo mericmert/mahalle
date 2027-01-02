@@ -179,6 +179,7 @@ export class Player {
       this.lean = 0;
       this.h.sneak = false;
       this.h.animate(dt, 0, 'drive', false, 0);
+      c.place(); // or the hands would reach for where the wheel was a frame ago: 20 cm off at speed
       this.root.position.set(c.pos.x, c.pos.y, c.pos.z);
       this.root.rotation.copy(c.root.rotation);
       this.h.root.position.set(0.36, 0.02, -0.25);

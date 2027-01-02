@@ -5,6 +5,7 @@ import * as THREE from 'three';
  * `eye.look(camera)` runs once per frame, before anything asks `eye.sees()`.
  */
 const F = new THREE.Frustum(),
+  B = new THREE.Frustum(), // what the mirrors show
   M = new THREE.Matrix4(),
   W = new THREE.Matrix4(),
   S = new THREE.Sphere();
@@ -13,7 +14,8 @@ export const eye = {
   key: '',
   ready: false,
   off: false, // off: draw everything, to compare speed
-  look(camera) {
+  /** mirror: a second camera whose picture counts too, or null. */
+  look(camera, mirror = null) {
     camera.updateMatrixWorld();
     W.copy(camera.projectionMatrix);
     W.elements[0] *= 0.9;
@@ -24,12 +26,16 @@ export const eye = {
     this.pos.setFromMatrixPosition(camera.matrixWorld);
     this.ready = true;
     this.key = M.elements.map((v) => v.toFixed(3)).join();
+    this.mirror = mirror;
+    if (!mirror) return;
+    mirror.updateMatrixWorld();
+    B.setFromProjectionMatrix(M.multiplyMatrices(mirror.projectionMatrix, mirror.matrixWorldInverse));
   },
   sees(x, y, z, r) {
     if (!this.ready || this.off) return true;
     S.center.set(x, y, z);
     S.radius = r;
-    return F.intersectsSphere(S);
+    return F.intersectsSphere(S) || (!!this.mirror && this.far(x, z) < 170 && B.intersectsSphere(S));
   },
   far(x, z) {
     return Math.hypot(x - this.pos.x, z - this.pos.z);

@@ -153,6 +153,70 @@ export class CityMap {
     g.strokeStyle = '#fff';
     g.stroke();
   }
+  /** The map on the car's screen, the way ahead pointing up. box: where on the canvas; q: { pos, yaw, goal, route, night }. */
+  car(g, { x, y, w, h }, { zoom = 2 }, q) {
+    const cx = x + w / 2,
+      cy = y + h * 0.66;
+    g.save();
+    g.beginPath();
+    g.rect(x, y, w, h);
+    g.clip();
+    g.fillStyle = '#d8d3c4';
+    g.fillRect(x, y, w, h);
+    g.translate(cx, cy);
+    g.scale(zoom, zoom);
+    g.rotate(q.yaw - Math.PI);
+    g.translate(-q.pos.x, -q.pos.z);
+    g.drawImage(this.base, -R, -R, 2 * R, 2 * R);
+    if (q.night) {
+      g.globalCompositeOperation = 'multiply';
+      g.fillStyle = '#4a5570';
+      g.fillRect(q.pos.x - 400, q.pos.z - 400, 800, 800);
+      g.globalCompositeOperation = 'source-over';
+    }
+    if (q.route) {
+      path(g, q.route.pts, false);
+      g.lineJoin = g.lineCap = 'round';
+      for (const [wide, color] of [
+        [7.5, '#1456c4'],
+        [5, '#3f93ff'],
+      ]) {
+        g.lineWidth = wide;
+        g.strokeStyle = color;
+        g.stroke();
+      }
+    }
+    g.restore();
+    const ring = (u, v, r, color) => {
+      g.beginPath();
+      g.arc(u, v, r, 0, 7);
+      g.fillStyle = color;
+      g.fill();
+      g.lineWidth = 4;
+      g.strokeStyle = '#fff';
+      g.stroke();
+    };
+    if (q.goal) {
+      const a = q.yaw - Math.PI,
+        dx = (q.goal.x - q.pos.x) * zoom,
+        dz = (q.goal.z - q.pos.z) * zoom;
+      ring(
+        Math.min(x + w - 20, Math.max(x + 20, cx + dx * Math.cos(a) - dz * Math.sin(a))),
+        Math.min(y + h - 20, Math.max(y + 20, cy + dx * Math.sin(a) + dz * Math.cos(a))),
+        11,
+        '#ff3b30',
+      );
+    }
+    ring(cx, cy, 17, '#2f7dff');
+    g.beginPath();
+    g.moveTo(cx, cy - 10);
+    g.lineTo(cx + 7, cy + 8);
+    g.lineTo(cx, cy + 4);
+    g.lineTo(cx - 7, cy + 8);
+    g.closePath();
+    g.fillStyle = '#fff';
+    g.fill();
+  }
   full(canvas, p, places, target, freed, blips, cars = []) {
     const V = 345,
       S = (canvas.width = canvas.height = 1300),

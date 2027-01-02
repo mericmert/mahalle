@@ -15,10 +15,12 @@ import { Post, patchSunShadows } from './core/post.js';
 import { Actors, eye as lens, settle, warmUp } from './core/lod.js';
 import { HANDHELD } from './core/device.js';
 import { handOver, handOverPictures, measure } from './core/handOver.js';
+import { Navi } from './core/navi.js';
 import { RoadNet } from './world/roadNet.js';
 import { loadPhotos } from './world/photos.js';
 import { Signals } from './world/signals.js';
 import { Sky } from './world/sky.js';
+import { Mirrors } from './world/mirrors.js';
 import { Takeover } from './world/takeover.js';
 import { MallInside } from './world/mallInside.js';
 import { ORIGIN as MALL, PRIZE, STOREY } from './world/mallPlan.js';
@@ -206,6 +208,7 @@ const director = new Director({
   car,
   polo,
   merc,
+  booth: stage.mall.booth,
   claim: () => {
     state.merc.won = true;
     merc.put(merc.home);
@@ -342,7 +345,7 @@ function simulate(dt) {
   }
   if ((hudT -= dt) <= 0) {
     hudT = 0.05;
-    hud();
+    hud(hudT);
   }
   tactics();
 }
@@ -481,21 +484,39 @@ function streetName() {
 }
 
 const miniCanvas = document.querySelector('#mini canvas');
-function hud() {
+const navi = new Navi(net);
+function hud(dt) {
   const { pos, scooter, driving } = player,
     goal = director.mall.in ? null : director.target,
     blips = director.blips();
   ui.speed(driving ? car.v : null, car.fuel, TANK);
   const on = station(state.radio)?.name,
     sound = !on ? 'kapalı' : radio.state === 'wait' ? `${on}, bağlanıyor` : radio.state === 'down' ? `${on}, yayına ulaşılamadı` : on;
-  ui.radio(driving ? `Radyo: ${sound}` : null);
-  if (driving)
-    car.m.dials.show({
-      kmh: Math.round(Math.abs(car.v) * 3.6),
-      fuel: car.fuel / TANK,
-      clock: `${String(Math.floor(state.hour)).padStart(2, '0')}:${String(Math.floor((state.hour % 1) * 6) * 10).padStart(2, '0')}`,
-      radio: on ?? 'Kapalı',
-    });
+  ui.radio(driving ? `Radyo: ${sound}` : null, follow.seated);
+  if (driving) {
+    const to = goal && Math.hypot(goal.x - pos.x, goal.z - pos.z) > 12 ? goal : null,
+      night = sky.night > 0.5;
+    navi.update(dt, pos, to);
+    car.m.dials.show(
+      {
+        kmh: Math.round(Math.abs(car.v) * 3.6),
+        back: car.v < -0.3,
+        fuel: car.fuel / TANK,
+        clock: `${String(Math.floor(state.hour)).padStart(2, '0')}:${String(Math.floor((state.hour % 1) * 6) * 10).padStart(2, '0')}`,
+        radio: on,
+        radioState: radio.state,
+        page: state.carplay,
+        night: sky.night,
+        street: streetName(),
+        beat: time,
+        day: new Date().getDate(),
+        goal: to && { title: director.step.title, metres: Math.hypot(to.x - pos.x, to.z - pos.z) },
+        route: navi.route,
+        map: (g, box, o) => map.car(g, box, o, { pos, yaw: car.yaw, goal: to, route: navi.route, night }),
+      },
+      state.view === 2,
+    );
+  }
   ui.run(director.ops.hud, director.trials.hud);
   if (director.mall.in) mallMini(miniCanvas, player, cam.yaw, state.mall.screens);
   ui.hud(state, director.step, goal ? Math.hypot(goal.x - pos.x, goal.z - pos.z) : null, streetName());
@@ -547,6 +568,7 @@ for (const q of dogs) actors.add(q.root, { r: 0.8, y: 0.4, at: [9, 26], cells: [
 for (const c of traffic.cars) if (c.m) actors.add(c.m.root, { r: 5, at: [20, 55], cells: [0.045, 0.1] });
 for (const c of fleet) actors.add(c.root, { r: 3, at: [16, 45], cells: [0.035, 0.08] });
 
+const mirrors = new Mirrors();
 function draw() {
   if (window.VIEW) {
     // tests only: [[x, y, z] of the camera, [x, y, z] it looks at, field of view]
@@ -556,12 +578,13 @@ function draw() {
     camera.updateProjectionMatrix();
     camera.lookAt(...to);
   }
-  lens.look(camera);
+  lens.look(camera, mirrors.aim(follow.seated && !window.VIEW ? player.driving : null));
   actors.update();
   stage.forest.update(player.pos, time);
   stage.ground.userData.blades.userData.follow(camera.position.x, camera.position.z);
   post.time = time;
   post.night = sky.night;
+  mirrors.render(renderer, scene, HANDHELD || picture.level > 1 ? 3 : 2);
   post.render(scene, camera);
 }
 
@@ -642,7 +665,7 @@ requestAnimationFrame(frame);
 
 if (debug)
   window.__game = {
-    ...{ state, store, rescue, screens, input, picture, cast, stage, lens, robots, takeover, player, polo, merc, radio, follow, director, cam },
+    ...{ state, store, rescue, screens, input, picture, cast, stage, lens, robots, takeover, player, polo, merc, radio, follow, director, cam, mirrors, navi },
     ...{
       keys: input.keys,
       world,

@@ -24,6 +24,15 @@ const put = (g, geo, m, p = [0, 0, 0], r = [0, 0, 0]) => {
   return q;
 };
 
+/** Height of an item's underside when its origin is at 0. Steam does not count: its pictures are a metre wide before they are scaled. */
+export function underside(item) {
+  const box = new THREE.Box3(),
+    one = new THREE.Box3();
+  item.group.updateWorldMatrix(true, true);
+  item.group.traverse((o) => o.isMesh && o.geometry.attributes.position && box.union(one.setFromObject(o)));
+  return box.min.y - item.group.getWorldPosition(new THREE.Vector3()).y;
+}
+
 /** Liquid that fills an inner outline [[radius, y]…] up to a height. */
 function fill(g, inner, y0, y1, color, { opacity = 1, foam = null, glow = 0 } = {}) {
   const m = put(

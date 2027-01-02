@@ -1,4 +1,4 @@
-import { PLACES, CATS, VIEWS } from '../data/places.js';
+import { PLACES, CATS, VIEWS, PAGES } from '../data/places.js';
 import { STATIONS, station } from '../data/radio.js';
 import { SAFEHOUSE } from '../data/takeover.js';
 import { reward, completeHabit, undoHabit, addHabit, renameHabit, removeHabit } from './state.js';
@@ -186,7 +186,7 @@ export class Director {
         if (d < q.r && (!best || k < best.k)) best = { q, k };
       }
     this.near = best?.q ?? null;
-    const asked = this.ceyda.asking && best?.q.ceyda, // her question goes before a free chair
+    const asked = best?.q.staff || (this.ceyda.asking && best?.q.ceyda), // her question, or a worker you look at, goes before a free chair
       seat = !asked && !this.p.aboard && !this.crouch && !this.cafe.mine && this.desk.find(p);
     if (seat && (!best || seat.d < Math.hypot(best.q.x - p.x, best.q.z - p.z)))
       this.near = { text: () => 'Otur', act: () => this.desk.sit(seat.c) };
@@ -216,6 +216,12 @@ export class Director {
     } else if (this.p.riding && Math.abs(this.p.v) < 0.5) this.ui.prompt('E', 'Scooter’dan in');
     else this.ui.prompt();
   }
+  /** Whether the player is turned towards a point, or stands right beside it. */
+  faces(q) {
+    const dx = q.x - this.p.pos.x,
+      dz = q.z - this.p.pos.z;
+    return Math.hypot(dx, dz) < 0.75 || Math.abs(wrapAngle(Math.atan2(dx, dz) - this.p.yaw)) < 0.8;
+  }
   /** The robot nearest the middle of the view, in hacking range with a clear line. */
   aim() {
     const p = this.p.pos;
@@ -238,6 +244,7 @@ export class Director {
     else if (code === 'KeyX') this.hands.any();
     else if (code === 'KeyV') this.p.driving ? this.nextView() : this.hands.use('L');
     else if (code === 'KeyT') this.nextStation();
+    else if (code === 'KeyG') this.nextPage();
     else if (code === 'KeyB') this.chat.find();
     else if (code === 'KeyF') this.toggleScooter();
     else if (code === 'KeyQ') this.scan();
@@ -366,6 +373,13 @@ export class Director {
     this.s.view = (this.s.view + 1) % VIEWS.length;
     this.ui.toast(`Kamera: ${VIEWS[this.s.view]}`);
   }
+  /** The next page on the car's screen. */
+  nextPage() {
+    if (!this.p.driving) return;
+    this.s.carplay = (this.s.carplay + 1) % PAGES.length;
+    this.audio.click();
+    this.ui.toast(`CarPlay: ${PAGES[this.s.carplay]}`);
+  }
   /** The next station; after the last one the radio is off. */
   nextStation() {
     if (!this.p.driving) return;
@@ -389,7 +403,7 @@ export class Director {
       this.audio.door();
       if (!this.s.drove) {
         this.s.drove = true;
-        this.ui.toast('W S gaz ve fren, A D direksiyon, Boşluk el freni. T radyo, V kamera. İnmek için durup E’ye bas.');
+        this.ui.toast('W S gaz ve fren, A D direksiyon, Boşluk el freni. T radyo, V kamera, G CarPlay. İnmek için durup E’ye bas.');
       }
       return;
     }

@@ -1,9 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { Talk, norm, partOf } from '../src/game/talk.js';
+import { Talk, fresh, norm, partOf } from '../src/game/talk.js';
 import { EVERYONE } from '../src/data/people.js';
-import { PEOPLE, MENU, VOICES, LINES, ROUNDS, VISITS, recordings, voiceKey } from '../src/data/dialogue.js';
+import { PEOPLE, MENU, YES, VOICES, LINES, ROUNDS, VISITS, recordings, voiceKey } from '../src/data/dialogue.js';
 const at = (id, o) => new Talk(id, { hour: 9, pick: (a) => a[0], ...o });
 test('Turkish letters and case do not matter', () => {
   assert.equal(norm('Bir ICE Americano, ŞEKERLİ!'), 'bir ice americano sekerli');
@@ -28,7 +28,7 @@ test('ordering in your own words', () => {
     assert.equal(r.act, 'order');
   }
   const r = at('barista').reply('Bir Ice Americano alabilir miyim?');
-  assert.deepEqual(r.lines, ['Tabii ki efendim, günaydın!', 'Hemen bir Ice Americano hazırlıyorum.']);
+  assert.deepEqual(r.lines, [YES[0], 'Hemen bir Ice Americano hazırlıyorum.']);
   assert.equal(at('barista').reply('çay alabilir miyim').act, 'pour');
 });
 test('Turkish coffee asks about sugar first', () => {
@@ -139,8 +139,8 @@ test('no two people give the same answer', () => {
       const t = at(id, { who: q }),
         ask = PEOPLE[id].topics.find((n) => n.id === topic);
       if (ask.fuel || ask.act === 'glass' || ask.id === 'blocks') continue;
-      assert.equal(t.reply(ask.ask).lines[0], q[topic], `${q.name}: ${topic}`);
-      if (q.again && !ask.end) assert.equal(t.reply(ask.ask).lines[0], q.again);
+      assert.equal(t.reply(ask.ask).lines[0], [q[topic]].flat()[0], `${q.name}: ${topic}`);
+      if (q.again && !ask.end && !ask.any) assert.equal(t.reply(ask.ask).lines[0], q.again);
     }
     for (const o of q.orders ?? [])
       assert.ok(
@@ -148,6 +148,24 @@ test('no two people give the same answer', () => {
         o,
       );
   }
+});
+test('the till and the staff do not repeat themselves', () => {
+  const list = ['a', 'b', 'c', 'd'];
+  for (let n = 0, last; n < 50; n++) {
+    const round = list.map(() => fresh(list));
+    assert.equal(new Set(round).size, 4);
+    assert.notEqual(round[0], last);
+    last = round[3];
+  }
+  for (const m of MENU) assert.ok(m.says.length >= 3 && new Set(m.says).size === m.says.length, m.id);
+  const hello = new Set(Array.from({ length: 8 }, () => new Talk('barista', { hour: 9 }).open().lines[0]));
+  assert.equal(hello.size, 8);
+  for (const [id, q] of EVERYONE)
+    if (id === 'bar' || id === 'crew') {
+      const t = new Talk(id, { who: q }),
+        jokes = new Set(q.joke.map(() => t.reply('bir şaka yap').lines[0]));
+      assert.ok(jokes.size >= 4 && jokes.size === q.joke.length, q.name);
+    }
 });
 test('every line has a recording', () => {
   const index = JSON.parse(fs.readFileSync(new URL('../assets/voice/index.json', import.meta.url)));

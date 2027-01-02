@@ -44,6 +44,7 @@ export function freshState() {
     merc: { won: false, at: null, fuel: 26 }, // the car from the mall: where it stands, once it is yours
     radio: 0, // station in the car, 0 for off: nothing is fetched from the internet before you choose one
     view: 0, // camera while driving, see VIEWS
+    carplay: 0, // page on the car's screen, see PAGES
     orders: 0,
     treatDay: null,
     simitDay: null,
@@ -130,7 +131,7 @@ function repair(s) {
   const placed = (q) => (q && ['x', 'z', 'yaw'].every((k) => Number.isFinite(q[k])) ? q : null);
   s.car = placed(s.car);
   s.merc = { won: s.merc.won === true, at: placed(s.merc.at), fuel: Number.isFinite(s.merc.fuel) ? Math.max(0, s.merc.fuel) : 26 };
-  for (const k of ['radio', 'view']) s[k] = Math.min(4 + (k === 'radio'), Math.max(0, Math.floor(s[k])));
+  for (const [k, most] of Object.entries({ radio: 5, view: 4, carplay: 3 })) s[k] = Math.min(most, Math.max(0, Math.floor(s[k])));
   return s;
 }
 

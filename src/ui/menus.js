@@ -20,7 +20,7 @@ const MORE = [
   ['1 2 3', 'Oyala, dondur, karart'],
   ['K', 'Cihaz ve dükkân: geliştirmeler, Polo, ev'],
   ['B', 'Arabam nerede; iki araban varsa bir daha basınca öbürü'],
-  ['Arabada', 'T radyo, V kamera, Shift hızlı, H korna. Drift: hızlıyken dön ve Boşluk’a kısaca bas'],
+  ['Arabada', 'T radyo, V kamera, G CarPlay ekranı, Shift hızlı, H korna. Drift: hızlıyken dön ve Boşluk’a kısaca bas'],
   ['F, R, V', 'E’yi beklemeden bin ya da in, robot ya da araç hackle, yiyecekten ısır'],
   ['Ok tuşları', 'Fare yerine etrafa bak'],
 ];
@@ -29,7 +29,7 @@ const FINGERS = [
   ['Sağ başparmak', 'Kaydır: etrafa bak. İki parmakla yakınlaş, uzaklaş'],
   ['Çıkan düğme', 'Ne yazıyorsa onu yapar: konuş, sipariş ver, bin, in'],
   ['Koş, Hızlı', 'Bir dokunuş açar, bir dokunuş kapatır'],
-  ['Radyo, Kamera', 'Arabada yukarıda: her dokunuş sıradakine geçer'],
+  ['Radyo, Kamera, CarPlay', 'Arabada yukarıda: her dokunuş sıradakine geçer'],
   ['El freni', 'Hızlıyken dön ve kısaca dokun: drift'],
   ['Hackle', 'Önündeki robot için. Araçlarda Durdur yazar'],
   ['Elindeki', 'Adına dokun: bir yudum ya da bir ısırık'],

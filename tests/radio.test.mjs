@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { STATIONS, station } from '../src/data/radio.js';
-import { VIEWS, MY_CARS } from '../src/data/places.js';
+import { VIEWS, PAGES, MY_CARS } from '../src/data/places.js';
 import { freshState, loadState } from '../src/game/state.js';
 
 test('five stations, each with a safe address, and silence before the first choice', () => {
@@ -20,6 +20,8 @@ test('damaged car, radio and camera settings are repaired', () => {
   assert.equal(load({ radio: 'x' }).radio, 0);
   assert.equal(load({ view: 99 }).view, VIEWS.length - 1);
   assert.equal(load({ view: -3 }).view, 0);
+  assert.equal(load({ carplay: 99 }).carplay, PAGES.length - 1);
+  assert.equal(PAGES[freshState().carplay], 'Harita'); // the owner wants the way there on the screen unless they turn the page
   assert.deepEqual(load({ merc: 7 }).merc, freshState().merc);
   assert.equal(load({ merc: { won: true, at: { x: 1 }, fuel: -4 } }).merc.at, null);
   assert.equal(load({ merc: { won: true, at: { x: 1, z: 2, yaw: 3 }, fuel: 9 } }).merc.at.z, 2);

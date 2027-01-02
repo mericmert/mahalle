@@ -1,5 +1,5 @@
-import { Talk } from './talk.js';
-import { PEOPLE, LINES, FUEL, named } from '../data/dialogue.js';
+import { Talk, fresh } from './talk.js';
+import { PEOPLE, LINES, FUEL, ENJOY, named } from '../data/dialogue.js';
 import { PUMPS } from '../data/people.js';
 import { STATION } from '../data/places.js';
 import { TANK } from '../actors/car.js';
@@ -139,7 +139,7 @@ export class Chat {
     if (left()) return hand();
     d.audio.hiss(3200, 1.1, 0.16);
     d.audio.tone(140, 120, 0.9, 0.05, 'triangle', 0.3);
-    speak(null, [m.done], hand);
+    speak(null, d.s.orders % 2 ? [m.done] : [m.done, fresh(ENJOY)], hand);
   }
   simit() {
     const d = this.d,

@@ -1,5 +1,6 @@
 import { PLACES } from '../data/places.js';
-import { PUMPS } from '../data/people.js';
+import { PUMPS, MELDA } from '../data/people.js';
+import { toWorld } from '../world/cafeMap.js';
 import { CEYDA } from '../data/dialogue.js';
 import { ZONES } from '../data/takeover.js';
 import { STORY } from './story.js';
@@ -10,10 +11,11 @@ const stepIndex = (on) => STORY.findIndex((q) => q.on === on);
 /** The point d metres in front of a place. */
 export const front = (p, d) => ({ x: p.x + Math.sin(p.yaw) * d, z: p.z + Math.cos(p.yaw) * d });
 
+const [mx, mz] = toWorld(-15.35, -7.55);
 /**
  * Everything on the map that E does something at. A spot is { x, z, r, text(), act(), on?() }:
  * within r metres the prompt shows text(), and E calls act(). Spots whose on() is false do not count.
- * Of several the relatively closest wins. To add an activity, add a spot here.
+ * Of several the relatively closest wins. staff: goes before a free chair. To add an activity, add a spot here.
  * d: the Director.
  */
 export function buildSpots(d) {
@@ -42,6 +44,42 @@ export function buildSpots(d) {
       r: 2.3,
       text: () => 'Güvenlikle konuş',
       act: () => d.chat.open('guard', { voice: who.voice, who, h: q.h, at: q }),
+    })),
+    // Left of the till, clear of the queue: a word with Melda. Evrim is wherever the coffee takes him.
+    {
+      x: mx,
+      z: mz,
+      r: 0.95,
+      staff: true,
+      text: () => 'Melda’yla konuş',
+      on: () => !cafe.mine,
+      act: () => d.chat.open('bar', { voice: MELDA.voice, who: MELDA, h: d.people.barista, at: PLACES.cafe }),
+    },
+    {
+      get x() {
+        return toWorld(cafe.maker.lx, -7.5)[0];
+      },
+      get z() {
+        return toWorld(cafe.maker.lx, -7.5)[1];
+      },
+      r: 1.5,
+      staff: true,
+      text: () => 'Evrim’le konuş',
+      on: () => !cafe.mine,
+      act: () => d.chat.passer(cafe.maker, 'bar'),
+    },
+    ...d.crew.list.map((w, i) => ({
+      get x() {
+        return w.x;
+      },
+      get z() {
+        return w.z;
+      },
+      r: 1.7,
+      staff: true,
+      text: () => `${['Ahmet’le', 'Tuğba’yla', 'Ebru’yla'][i]} konuş`,
+      on: () => !w.ask && d.faces(w),
+      act: () => d.chat.passer(w, 'crew'),
     })),
     {
       ...front(PLACES.cart, 1.1),
@@ -112,17 +150,7 @@ export function buildSpots(d) {
         d.audio.click();
       },
     },
-    ...[d.polo, d.merc].map((c) => ({
-      ...c.home,
-      r: 3.4,
-      text: () => c.fetch,
-      on: () => (c !== d.merc || s.merc.won) && c.dist(c.home.x, c.home.z) > 6,
-      act: () => {
-        c.put(c.home);
-        d.audio.click();
-        d.save();
-      },
-    })),
+    { ...d.booth, r: 2.9, text: () => (s.merc.won ? 'Vale: araba çağır' : `Vale: ${d.polo.fetch}`), act: () => d.valet() },
     {
       ...front(PLACES.teyze, 0.9),
       r: 1.9,

@@ -84,6 +84,37 @@ export const activities = {
       stand,
     );
   },
+  /** The booth in front of the mall brings any car you own; with only one there is nothing to choose. */
+  valet() {
+    const cars = this.s.merc.won ? [this.polo, this.merc] : [this.polo];
+    if (cars.length < 2) return this.callCar(this.polo);
+    this.openPanel(() =>
+      this.ui.choose(
+        'Vale kulübesi',
+        'Hangi arabanı getirelim? Nerede bırakmış olursan ol, kulübenin önüne gelir.',
+        cars.map((c) => [
+          c.fetch,
+          () => {
+            this.closePanel();
+            this.callCar(c);
+          },
+        ]),
+        this.closePanel,
+      ),
+    );
+  },
+  callCar(c) {
+    const other = c === this.polo ? this.merc : this.polo,
+      bays = [c.home, other.home],
+      here = bays.some((b) => c.dist(b.x, b.z) < 2);
+    // Your other car may be standing in this one's place
+    if (!here) c.put(other.dist(c.home.x, c.home.z) < 4.5 ? other.home : c.home);
+    this.audio.click();
+    this.ui.toast(`${c.name} ${here ? 'zaten kulübenin önünde' : 'kulübenin önünde seni bekliyor'}`);
+    this.chat.sought = c; // a beam over it for a moment
+    this.chat.finding = 12;
+    this.save();
+  },
   breathe(b) {
     const m = new BreathGame(),
       stop = () => {

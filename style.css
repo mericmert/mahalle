@@ -828,6 +828,11 @@ select:focus-visible {
   color: #f8f1e1;
   text-shadow: 0 1px 6px rgba(0, 0, 0, 0.7);
 }
+#radio b {
+  font-weight: inherit;
+  margin-left: 8px;
+}
+#radio b[hidden],
 #radio[hidden] {
   display: none;
 }

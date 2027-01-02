@@ -38,6 +38,66 @@ export async function ceyda() {
   }
   return log;
 }
+/** All five of the staff: the prompt appears, also beside a free chair, and every question gets an answer. Then every cup on a desk stands on it. */
+export async function staff() {
+  const { g, d, log, check } = setup(),
+    { player } = g,
+    { cafe } = d,
+    { toWorld, TILL } = await import('/src/world/cafeMap.js'),
+    { underside } = await import('/src/actors/treats.js'),
+    { MENU } = await import('/src/data/dialogue.js'),
+    stand = (x, z, at) => {
+      player.teleport(x, z, Math.atan2(at.x - x, at.z - z));
+      g.step(0.05);
+    },
+    all = [
+      ['bar', 'Melda', () => stand(...toWorld(-15.35, -7.3), TILL)],
+      ['bar', 'Evrim', () => stand(...toWorld(cafe.maker.lx, -7.3), cafe.maker)],
+      ...d.crew.list.map((w) => [
+        'crew',
+        w.who.name.split(',')[0],
+        () => {
+          for (let a = 0; a < 6; a++) {
+            stand(w.x + Math.sin(a) * 1, w.z + Math.cos(a) * 1, w);
+            if (d.near?.text().startsWith(w.who.name.split(',')[0])) return;
+          }
+        },
+      ]),
+    ];
+  for (const [id, name, go] of all) {
+    const said = new Set();
+    for (const t of [...PEOPLE[id].topics, { id: 'joke', ask: 'Bir espri patlatsana.' }]) {
+      go();
+      check(`${name}: prompt`, d.near?.text().startsWith(name), d.near?.text());
+      d.key('KeyE');
+      await tick();
+      d.chat.said(t.ask ?? t.keys[0]);
+      await tick();
+      await tick();
+      const line = [...document.querySelectorAll('.talk .lines p')].at(-1)?.textContent;
+      if (!t.end) check(`${name}: ${t.id}`, line?.startsWith(name), line);
+      if (t.id === 'joke') said.add(line);
+      if (g.ui.kind === 'talk') d.chat.leave();
+      g.step(0.1);
+    }
+    check(`${name}: another joke`, said.size === 2, [...said].join(' | '));
+  }
+  const desks = cafe.chairs.filter((c) => c.work && !c.by);
+  for (const m of MENU.filter((q) => !['cheesecake', 'kruvasan'].includes(q.model))) {
+    const w = cafe.list.find((q) => q.state === 'sit' && !q.cup),
+      c = desks.pop();
+    if (!w || !c) break;
+    w.seat.by = null;
+    cafe.stub(w);
+    cafe.drop(w);
+    w.order = m;
+    cafe.serve(w);
+    cafe.sit(w, c);
+    const gap = w.cup.group.position.y + underside(w.cup) - c.top;
+    check(`${m.id} stands on the desk`, Math.abs(gap) < 0.004, gap.toFixed(3));
+  }
+  return log;
+}
 /** Ceyda on her rounds for some minutes: whom she talks to, and whether she comes to the player, seated and standing. */
 export async function host(minutes = 8) {
   const { g, d, log, check } = setup(),

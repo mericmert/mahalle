@@ -15,6 +15,8 @@ const mix = (a, b, t) => a + (b - a) * t,
   J = {}, // joints of the leg and the arm being posed
   Q = {};
 let turn = 0;
+/** Where a bar lies in the closed hand (grip() in body.js): towards the fingers from the forearm's line, and below the elbow. */
+export const BAR = { x: 0.0255, y: 0.3015 };
 const T = new THREE.Vector3(),
   P = new THREE.Vector3(),
   U = new THREE.Vector3(),
@@ -166,7 +168,7 @@ export class Humanoid {
       for (const l of [this.L, this.R]) {
         l.open ??= l.hand.geometry;
         l.hand.geometry = held || fist || l.item ? grip() : l.open;
-        if (held) l.hand.rotation.y = 0;
+        l.hand.rotation.y = 0;
       }
       for (const l of [this.L, this.R]) if (l.item) l.item.group.visible = !held;
     }
@@ -365,9 +367,11 @@ export class Humanoid {
       this.reach(l, s, T, pole.set(s * 0.5, -1, -0.35), 0.285);
     }
   }
-  /** Put both hands on a steering wheel: `rim` is its group (x across, y up the rim), `turn` how far it is rotated. */
+  /**
+   * Close both hands round a steering wheel: `rim` is its group (x across, y up the rim), `turn` how far it is rotated.
+   * The hands go along with the wheel for a while and then let it slide through.
+   */
   hold(rim, turn = 0, R = 0.18) {
-    const b = 0.292;
     rim.updateWorldMatrix(true, false);
     this.root.updateWorldMatrix(true, false);
     this.body.updateWorldMatrix(false, false);
@@ -378,10 +382,25 @@ export class Humanoid {
       [this.R, -1],
     ]) {
       const q = (s > 0 ? 0.3 : Math.PI - 0.3) + Math.max(-0.7, Math.min(0.7, turn)) - turn;
-      T.set(Math.cos(q) * (R + 0.012), Math.sin(q) * (R + 0.012), -0.012).applyMatrix4(rim.matrixWorld);
-      this.chest.worldToLocal(T).sub(l.arm.position);
-      T.x += s * 0.03;
-      this.reach(l, s, T, pole.set(s * 0.55, -1, -0.15), b); // elbow falls down and out
+      // The middle of the rim there, and a second point further up it: the direction the fist has to close round
+      C.set(Math.cos(q) * R, Math.sin(q) * R, 0);
+      lip.set(C.x - Math.sin(q) * s * 0.1, C.y + Math.cos(q) * s * 0.1, 0);
+      this.chest.worldToLocal(C.applyMatrix4(rim.matrixWorld));
+      this.chest.worldToLocal(lip.applyMatrix4(rim.matrixWorld)).sub(C).normalize();
+      const fq = (l.fq ??= new THREE.Quaternion().setFromAxisAngle(AX, -1.5));
+      let roll = l.roll ?? 0;
+      for (let i = 0; i < 5; i++) {
+        off
+          .set(-s * BAR.x, 0, 0)
+          .applyAxisAngle(AY, roll)
+          .applyQuaternion(fq);
+        T.copy(C).sub(off).sub(l.arm.position);
+        this.reach(l, s, T, pole.set(s * 0.6, -1, -0.15), BAR.y); // elbow falls down and out
+        fq.copy(l.arm.quaternion).multiply(Qt.setFromAxisAngle(AX, l.fore.rotation.x));
+        off.copy(lip).applyQuaternion(Qt.copy(fq).invert());
+        roll = Math.atan2(off.x, off.z);
+      }
+      l.roll = l.hand.rotation.y = roll;
     }
   }
 }

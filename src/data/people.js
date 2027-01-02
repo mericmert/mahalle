@@ -2,7 +2,7 @@
  * WHO THE ANONYMOUS PEOPLE ARE. Everyone here is invented. Each has a voice and their own answers, so that the same
  * question asked of two people gets two answers; tests/talk.test.mjs fails if two people share a line.
  * Keys are the topic ids of PEOPLE in dialogue.js; a topic missing here falls back to the line there.
- * again: when asked the same thing twice. time: said before the time of day.
+ * An answer can be a list: one of them each time. again: when asked the same thing twice. time: said before the time of day.
  * After a change run `node tools/make-voices.mjs`.
  */
 const who = (name, voice, lines) => ({ name, voice, woman: voice[0] === 'w', ...lines });
@@ -825,6 +825,59 @@ export const CASHIERS = [
   { voice: 'm5', woman: false, hello: 'Hoş geldiniz, bugün ne alırdınız?', done: 'Buyurun efendim, iyi günler dilerim.' },
 ];
 
+/** Melda at the till and Evrim at the machine, for a chat across the counter (`bar` in dialogue.js). Taking orders is `barista` there. */
+export const MELDA = who('Melda, barista', 'barista', {
+  woman: true,
+  hello: [
+    'Sipariş değil de sohbetse, tam yerine geldiniz.',
+    'Buyurun! Kasanın bu tarafı sohbet bölümü.',
+    'Merhaba! Sıra beni görmeden iki dakika konuşalım.',
+  ],
+  lost: 'Kasa tam o anda öttü, bir daha söyler misiniz?',
+  how: 'Bomba gibiyim. Üç kahve içtim, dördüncüyle göz göze geliyoruz.',
+  machine: 'Makine Evrim’i dinliyor. Beni görünce fişini saklıyor.',
+  art: 'Köpük Evrim’in işi. Ben fişlere gülen yüz çiziyorum.',
+  coffee: 'Mocha. Hem kahve hem tatlı, iki dert tek bardakta bitiyor.',
+  robots: 'Bir robot sıraya girdi. Önce sıra numarası dedim, hâlâ hesaplıyor.',
+  boss: 'Ceyda Hanım güler yüz ister. Ben iki tane getiriyorum, biri yedek.',
+  order: 'Siparişi sırada alayım, yoksa arkadakiler bana bakıyor.',
+  joke: [
+    'Espressoya sır verilmez. Biraz basınç görünce dökülüyor.',
+    'Süte sakin ol dedim. Köpürdü.',
+    'Kahve çekirdeği neden yorgunmuş? Bütün gün çekilmiş.',
+    'Kahvem soğuk dediler. Ice Latte söylemiştiniz dedim, barıştık.',
+    'Robotun biri yağ istedi. Zeytinyağı verdik, hâlâ salata arıyor.',
+    'Cezveyle tartıştık, taştı. Ben haklıydım ama ocağı da ben sildim.',
+  ],
+  again: 'Bunu az önce söyledim. Fişini de keseyim mi?',
+  thanks: 'Ne demek, kasanın kalbi size açık.',
+  bye: 'Görüşürüz! Siz gelene kadar esprileri yenilerim.',
+});
+export const EVRIM = who('Evrim, barista', 'm1', {
+  hello: [
+    'Selam! Sütü yakmadan bir dakikam var, dinliyorum.',
+    'Hoş geldiniz! Makineyle tartışıyorduk, iyi ki geldiniz.',
+    'Buyurun! Elim kahvede ama kulağım sizde.',
+  ],
+  lost: 'Buhar kolu sesinizi yuttu, bir daha alayım.',
+  how: 'İyiyim. Bugün iki yüz kahve yaptım, birini bile içemedim.',
+  machine: 'Ben ona basıyorum, o bana tıslıyor. Mutlu bir ilişkimiz var.',
+  art: 'Kalp yapıyorum, yaprak yapıyorum. Kuğu denedim, ördek çıktı.',
+  coffee: 'Flat White. Yaparken en çok onda havaya giriyorum.',
+  robots: 'Biri kapıdan espresso istedi. Şarjına fazla gelir dedim, vermedim.',
+  boss: 'Ceyda Hanım gelince makine bile daha düzgün çalışıyor.',
+  order: 'Siparişi Melda alıyor, ben sadece mucizeyi yapıyorum.',
+  joke: [
+    'Tabak fincana ne demiş? Hep ben alttan alıyorum.',
+    'Makineye isim taktım, Tısmail. Çağırınca buhar çıkarıyor.',
+    'Diyetteyim, kahveyi sade içiyorum. Yanındaki üç kurabiye de sade.',
+    'Dün gece rüyamda çay demledim. Kan ter içinde uyandım.',
+  ],
+  again: 'Bunu konuştuk, hatta köpüğü bile söndü.',
+  thanks: 'Ne demek, fincanınız hep dolu olsun.',
+  bye: 'Görüşürüz! Kahvesiz kalırsanız yerimi biliyorsunuz.',
+});
+
 /**
  * The three who clear the tables in the café (src/actors/crew.js); the owner chose their names, all else is invented.
  * With Melda at the till and Evrim at the coffee machine they are five. ash: said while emptying an ashtray. cup: what they say at your table, a talk of its own (`cup` in dialogue.js).
@@ -832,7 +885,17 @@ export const CASHIERS = [
 const crew = (name, voice, { cup, ...lines }) => ({ ...who(name, voice, lines), cup: who(name, voice, cup) });
 export const CREW = [
   crew('Ahmet, salon', 'm3', {
-    hello: 'Hoş geldiniz! Masanız birazdan pırıl pırıl.',
+    hello: [
+      'Hoş geldiniz! Masanız birazdan pırıl pırıl.',
+      'Hoş geldiniz! Masa seçin, bana beş saniye verin.',
+      'Selam! Bez elimde, moral yerinde.',
+    ],
+    joke: [
+      'Masa bana yoruldum dedi. Dört ayağın var, ben iki ayakla koşuyorum dedim.',
+      'Bezimi kaybettim sandım, omzumdaymış. Yarım saat birlikte aradık.',
+      'Bir bardak kırdım, iki parça oldu. Verim artışı dedim.',
+      'Adımsayar bana bugünlük yeter dedi. Kendisi hiç yürümüyor oysa.',
+    ],
     lost: 'Elimde bardaklar vardı, kaçırdım. Ne dediniz?',
     how: 'Turbo moddayım. Bugün altmış masa sildim, sayıyorum.',
     job: 'Siliyorum, topluyorum, tekrar siliyorum. Masalar benden kaçamıyor.',
@@ -851,7 +914,17 @@ export const CREW = [
     },
   }),
   crew('Tuğba, salon', 'w6', {
-    hello: 'Merhaba, hoş geldiniz. Bir isteğiniz var mıydı?',
+    hello: [
+      'Merhaba, hoş geldiniz. Bir isteğiniz var mıydı?',
+      'Hoş geldiniz! En güzel masa boş olan masadır, buyurun.',
+      'Merhaba! Tepsim dolu ama size her zaman yer var.',
+    ],
+    joke: [
+      'Peçeteler katlanmaktan şikâyetçi. Hayat hepimizi katlıyor dedim.',
+      'Tepside altı bardak taşıyorum. Sirkten aradılar, düşünüyorum.',
+      'Kruvasan çok kasılıyordu. Rahatla dedim, sen zaten yarım aysın.',
+      'Çatalla kaşık küsmüş. Bıçak araya girdi, ortalık daha da gerildi.',
+    ],
     lost: 'Müzik biraz açık, tekrar eder misiniz?',
     how: 'Güzel gidiyor. Cam kenarı doldu, demek ki hava güzel.',
     job: 'Boş bardak görünce dayanamıyorum, elim kendiliğinden gidiyor.',
@@ -870,7 +943,17 @@ export const CREW = [
     },
   }),
   crew('Ebru, salon', 'w1', {
-    hello: 'Buyurun, hoş geldiniz. Kolunuzu kaldırın, orayı yeni sildim.',
+    hello: [
+      'Buyurun, hoş geldiniz. Kolunuzu kaldırın, orayı yeni sildim.',
+      'Hoş geldiniz. Nereye otursanız silinmiş, garanti veriyorum.',
+      'Merhaba, buyurun! Küllük mü lazım, sohbet mi?',
+    ],
+    joke: [
+      'Terasta rüzgârla peçete maçı yapıyoruz. Üç bir gerideyim.',
+      'Masaya bir serçe kondu, sipariş vermeden kalktı. Bahşiş de yok.',
+      'Şemsiyeyi açtım güneş kaçtı, kapattım yağmur geldi. Beni izliyorlar.',
+      'Bir sandalye sallanıyordu. Müziği sevdi sandım, dokunmadım.',
+    ],
     lost: 'Küllüğe odaklanmıştım, bir daha alayım.',
     how: 'Sakin. Bir bezim var, bir de hedeflerim.',
     job: 'Küllük işi bende. Terası bana sorun, hangi masa ne kadar içiyor bilirim.',
@@ -909,6 +992,8 @@ export const EVERYONE = [
   ...Object.values(OWNERS).map((q) => [q.orders ? 'guest' : 'passer', q]),
   ...GUARDS.map((q) => ['guard', q]),
   ...PUMPS.map((q) => ['pump', q]),
+  ['bar', MELDA],
+  ['bar', EVRIM],
   ...CREW.map(({ cup, ...q }) => ['crew', q]),
   ...CREW.map((q) => ['cup', q.cup]),
 ];

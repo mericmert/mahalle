@@ -253,6 +253,7 @@ export class Car {
       w.spin.rotation.x = (w.front ? this.spin : this.spinR) * Math.sign(w.spin.scale.x);
     }
     m.wheelRim.rotation.z = -this.steer * 5;
+    if (this.lit !== this.night) m.glow((this.lit = this.night));
     const on = this.occupied ? 1 : 0;
     m.u.lampF.value = on * (0.9 + 5 * this.night);
     m.u.lampR.value = on * this.night * 1.5 + (this.braking && on ? 2.4 : 0);
