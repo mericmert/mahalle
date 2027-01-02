@@ -4,7 +4,7 @@
 const g = () => window.__game;
 export function start() {
   document.querySelector('#view').requestPointerLock = () => {};
-  document.querySelector('.titlebox button')?.click();
+  document.querySelector('.titlebox .acts button')?.click();
   window.requestAnimationFrame = () => 0;
 }
 export async function shot(name, from, to, { hour = 11, fov = 50, steps = 0.1, at = null } = {}) {

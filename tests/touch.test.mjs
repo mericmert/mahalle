@@ -1,4 +1,5 @@
 // On a touch screen no text may ask for a key or a mouse: src/ui/touchWords.js has to cover every one that does.
+import { fileURLToPath } from 'node:url';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -6,7 +7,7 @@ import path from 'node:path';
 import { touchWords } from '../src/ui/touchWords.js';
 import { Input } from '../src/app/input.js';
 
-const root = new URL('../src/', import.meta.url).pathname.replaceAll('%20', ' ');
+const root = fileURLToPath(new URL('../src/', import.meta.url)).replaceAll('\\', '/');
 const KEY =
   /W A S D|W S |Esc\b|Boşluk|[Ff]are(?:yi|nin)?\b|[Tt]uş(?:lar|u|a)?\b|tıkla\b|\b[A-Z0-9]’\p{L}+ bas|: X\.|\((?:[A-Z]|Enter)\)|\b[A-Z] ile /u;
 /** Every quoted text in src with a space in it, without comments and without the list of keys in the menu. */

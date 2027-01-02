@@ -514,7 +514,7 @@ function hall(root, solid, car, r) {
   {
     const lift = new Kit(),
       y = -RAMP.D;
-    lift.c(box(2.6, 2.6, 0.12), 0x6f7274, [0, y + 1.3, z1 - 0.06]);
+    lift.c(box(1.66, 2.3, 0.12), 0x6f7274, [0, y + 1.15, z1 - 0.08]); // stands out from the dark panel, or the two would flicker
     for (const s of [-1, 1]) {
       lift.c(box(0.62, 2.12, 0.05), 0xb9bdbf, [s * 0.32, y + 1.08, z1 - 0.14]);
       lift.c(box(0.1, 2.3, 0.12), 0xdfe2e3, [s * 0.7, y + 1.15, z1 - 0.16]);
@@ -526,14 +526,14 @@ function hall(root, solid, car, r) {
           (g, w, h) => {
             g.fillStyle = '#1463a5';
             g.fillRect(0, 0, w, h);
-            S.text(g, '↑ AVM', w / 2, h * 0.53, 100, '#fff', S.SANS, { weight: 800 });
+            S.text(g, '↑  AVM  ·  ASANSÖR', w / 2, h * 0.53, 84, '#fff', S.SANS, { weight: 800 });
           },
-          512,
+          1024,
           128,
         ),
       }),
-      new THREE.PlaneGeometry(1.3, 0.33),
-      [0, y + 2.48, z1 - 0.13],
+      new THREE.PlaneGeometry(2.9, 0.36),
+      [0, y + 2.52, z1 - 0.13],
       [0, Math.PI, 0],
     );
     root.add(lift.build());
@@ -583,24 +583,8 @@ function hall(root, solid, car, r) {
     2,
     0.5,
   );
-  glow(
-    (g, w, h) => {
-      g.fillStyle = '#3b2f2a';
-      g.fillRect(0, 0, w, h);
-      S.text(g, 'BRANDIUM', w / 2, h * 0.36, 72, '#e9d9c0', '"Times New Roman",serif', { weight: 500 });
-      S.text(g, 'AVM GİRİŞİ  ·  ASANSÖR', w / 2, h * 0.76, 34, '#fff', S.SANS, { weight: 600 });
-    },
-    640,
-    180,
-    0,
-    y0 + 2.32,
-    z1 - 0.06,
-    Math.PI,
-    3.1,
-    0.66,
-  );
   c(box(5.6, 2.1, 0.12), 0x33373a, [0, y0 + 1.02, z1 - 0.06]);
-  for (const x of [-1.9, 0, 1.9]) {
+  for (const x of [-1.9, 1.9]) {
     glow(
       (g, w, h) => {
         const d = g.createLinearGradient(0, 0, w, 0);

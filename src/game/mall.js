@@ -1,5 +1,6 @@
 import { PLACES } from '../data/places.js';
 import { MENUS } from '../data/mallShops.js';
+import { named } from '../data/dialogue.js';
 import { CASHIERS } from '../data/people.js';
 import {
   ORIGIN as O,
@@ -176,7 +177,8 @@ export class Mall {
     const { d } = this,
       who = this.inside.people.staff.find((q) => q.unit === u),
       c = CASHIERS.filter((q) => q.woman === !!who?.woman)[(who?.voice ?? 0) >> 1],
-      speak = (text) => {
+      speak = (raw) => {
+        const text = named(raw, d.s.handle, d.s.hero.woman);
         if (who) {
           who.talk = 5;
           who.h.talk = 0.6 + text.length * 0.06;

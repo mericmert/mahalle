@@ -183,7 +183,7 @@ export async function friends() {
       p.teleport(q.x + Math.sin(a) * r, q.z + Math.cos(a) * r, a + Math.PI);
       g.step(0.1);
     };
-  if (g.mode === 'title') document.querySelector('.titlebox button').click();
+  if (g.mode === 'title') document.querySelector('.titlebox .acts button').click();
   g.voice.instant = true;
   for (const hour of [4, 9, 15, 23]) {
     s.hour = hour;
@@ -215,6 +215,15 @@ export async function friends() {
   check('Koda: petted', koda.happy > 0);
   const c = g.cafe.chairs.filter((k) => [aleyna, meric, mehmet].some((q) => Math.hypot(k.x - q.x, k.z - q.z) < 0.5));
   check('nobody else can take their chairs', !c.length);
+  const apart = (p, q) => Math.hypot(p.x - q.x, p.z - q.z);
+  check('Meriç and Mehmet face each other', apart(meric, mehmet) < 1.6 && Math.cos(meric.yaw - mehmet.yaw) < -0.99);
+  check('Aleyna has a table of her own', apart(aleyna, meric) > 2 && apart(aleyna, mehmet) > 2);
+  const kept = g.cafe.chairs.filter((k) => k.kept);
+  check('one chair at her table, for the player', kept.length === 1 && apart(kept[0], aleyna) < 1.6);
+  for (let t = 0; t < 400; t++) {
+    g.step(1, 0.05, false);
+    if (kept[0].by) check('no guest sits there', false);
+  }
   return log;
 }
 
@@ -226,7 +235,7 @@ export async function answers() {
     heard = new Map(),
     names = new Set(),
     log = [];
-  if (g.mode === 'title') document.querySelector('.titlebox button').click();
+  if (g.mode === 'title') document.querySelector('.titlebox .acts button').click();
   g.voice.instant = true;
   const all = [
     ...g.crowd.people.map((q) => [q, 'passer']),

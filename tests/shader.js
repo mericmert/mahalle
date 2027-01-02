@@ -6,7 +6,7 @@ export async function shader(x = 30, z = 134, yaw = 0.3, n = 24) {
     gl = r.getContext(),
     px = new Uint8Array(4),
     out = {};
-  if (g.mode === 'title') document.querySelector('.titlebox button').click();
+  if (g.mode === 'title') document.querySelector('.titlebox .acts button').click();
   g.state.hour = 12;
   g.hold(1);
   p.teleport(x, z, yaw);

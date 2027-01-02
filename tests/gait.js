@@ -11,7 +11,7 @@ export async function strip(v = 6.4, side = 1.57, n = 8, at = [-44, 112, 1.2], l
     H = 470,
     out = document.createElement('canvas'),
     per = Math.ceil(n / 2);
-  if (g.mode === 'title') document.querySelector('.titlebox button').click();
+  if (g.mode === 'title') document.querySelector('.titlebox .acts button').click();
   out.width = W * per;
   out.height = H * 2;
   const c = out.getContext('2d');

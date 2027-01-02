@@ -9,7 +9,7 @@ import { clamp, damp, wrapAngle } from '../core/mathx.js';
 
 /**
  * ALEYNA, KODA, MERİÇ AND MEHMET. Modelled in code after photos the player gave; the photos are not in the project.
- * They always sit in Kaffee Schütz: the first three at one table, Mehmet at the next. What they say is invented (src/data/dialogue.js).
+ * They always sit in Kaffee Schütz: Aleyna alone with Koda, Meriç opposite Mehmet at the next table. What they say is invented (src/data/dialogue.js).
  */
 const HAIR = '#2b1c17',
   TIPS = '#6d4b39';
@@ -131,11 +131,12 @@ export class Friends {
   update(dt, player, cafe) {
     const d = Math.hypot(player.x - this.meric.x, player.z - this.meric.z);
     if (d > 45) return;
-    // Now and then one of them tells the other something
+    // Now and then Meriç or Mehmet tells the other something
     if ((this.chat -= dt) < 0) {
       this.chat = 7 + Math.random() * 9;
-      const q = this.list[Math.random() < 0.5 ? 0 : 1];
-      if (!(this.list.slice(0, 2).some((k) => k.h.talk > 0) || q.drink)) q.h.talk = 2.2;
+      const two = [this.meric, this.mehmet],
+        q = two[Math.random() < 0.5 ? 0 : 1];
+      if (!(two.some((k) => k.h.talk > 0) || q.drink)) q.h.talk = 2.2;
     }
     for (const q of this.list) {
       const { h } = q;

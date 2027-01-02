@@ -1,12 +1,12 @@
 # Mahalle
 
 A playable prototype of an open-world hacking game set around Brandium, Ataşehir.
-An AI called ZİFİR (from *zifiri karanlık*, pitch dark) has taken over the area and its robots patrol the streets. You are Melih,
+An AI called ZİFİR (from *zifiri karanlık*, pitch dark) has taken over the area and its robots patrol the streets. You are Melih (or whoever you choose to be),
 the hacker who lives there. ZİFİR can fake any data except something a person really did, so
 your **real habits become sparks, and sparks power your hacks**. "Mahalle" (neighbourhood)
 is a working title. The whole game is in Turkish. Ground, walls, roofs, leaves, grass and the daytime sky use free CC0 photos from
-Poly Haven and ambientCG (`assets/SOURCES.md`). Turkish speech was made on this Mac with
-the Supertonic 3 voice model. Every model and the other sounds are made in code. Real shop names and signs are
+Poly Haven and ambientCG (`assets/SOURCES.md`). Turkish speech was made offline with
+the VoxCPM2 voice model. Every model and the other sounds are made in code. Real shop names and signs are
 redrawn for a personal project; they belong to their owners, who have nothing to do with this game.
 
 ## Play
@@ -16,7 +16,7 @@ There is nothing to install. The server listens only on this Mac; Ctrl+C stops i
 
 **On another computer:** clone the repository, install [Node](https://nodejs.org) if it is missing, and start as above. Claude reads
 [CLAUDE.md](CLAUDE.md) by itself and can carry on from there. Progress in the game stays in the browser it was played in, so it
-does not come along. Recording new voices also needs the speech model: `tools/setup-voices.sh` downloads it (about 560 MB).
+does not come along. Recording new voices also needs the speech model: `tools/voices.ps1 -Setup` (Windows) or `tools/setup-voices.sh` (Mac) downloads it (about 10 GB).
 
 **On a phone or tablet:** run `npm run phone` (or double-click `telefon.command`) on the Mac, join the same Wi-Fi with the
 phone and open the address it prints. Until you stop it, anyone on that network can open the game; only the game's own files are
@@ -76,12 +76,14 @@ lines by matching keywords, and nothing you type leaves this Mac. There is no mi
 **The way into Schütz:** the street door opens onto the glazed terrace, the smoking area with ashtrays on its tables.
 Walk straight on through the glass door marked ÇEKİNİZ (it opens by itself when someone comes near) to the till.
 
-**Aleyna, Meriç, Mehmet and Koda:** Aleyna and Meriç always sit at the round table between the inner door and the neon wall
-in Schütz, Mehmet at the table beside it; the chair opposite him is free. Press E next to any of them to talk. Stand right
+**Aleyna, Meriç, Mehmet and Koda:** Aleyna always sits with Koda at the round table between the inner door and the neon wall
+in Schütz; the chair opposite her is kept free for you. Meriç and Mehmet sit opposite each other at the table beside it. Press E next to any of them to talk. Stand right
 beside Koda, on Aleyna's lap, and E pets the dog; you can also ask Aleyna.
 
 **Ceyda** runs Schütz and stands beside the pastry cabinet, at the right end of the counter. Ask about Schütz, the beans or how each
-coffee is made: about 50 topics, most of them reached through her answers.
+coffee is made: about 50 topics, most of them reached through her answers. Every now and then she
+makes a round of the tables, terrace and work area included: she asks the guests how they are, hears their answer and says goodbye to
+those who leave. If you sit or stand in Schütz for a while she comes to you as well; press E to answer, or carry on and she leaves you be.
 
 **The three who clear the tables:** Berke, Simge and Tarık carry off empty cups, wipe tables and empty the ashtrays into the bin by the
 inner door. Guests leave their cups behind when they go. If you sit in Schütz with an empty cup in front of you, or with your drink
@@ -212,8 +214,8 @@ photos; trim, interior, petrol use and handling are approximations. The plate, 4
 Apart from the car park ramp the ground is flat; the real area is not. Map data © OpenStreetMap contributors,
 [ODbL 1.0](https://www.openstreetmap.org/copyright). Keep that credit if you share the game.
 
-The main character's face, hair and black T-shirt are modelled by hand in code after a portrait
-you chose. Aleyna, Koda, Meriç, Mehmet and Ceyda were modelled the same way from the photos you gave; their shoes, Meriç's
+On the title screen you choose a man or a woman, dark-haired or blond; the other three are invented, the dark-haired man is the original. The woman has a ponytail, a fringe and freckles. The original’s face, hair and black T-shirt are modelled by hand in code after a portrait
+you chose. Aleyna, Koda, Meriç, Mehmet and Ceyda were modelled the same way from the pictures you gave; their shoes, Meriç's
 trousers, the back of Mehmet's shirt and everything they say or do are invented. So is Ceyda owning the café, as are its three workers. The photos are not in the project; body, backpack and wrist deck are invented.
 
 ## Known limitations
@@ -221,8 +223,8 @@ trousers, the back of Mehmet's shirt and everything they say or do are invented.
 - The graphics aim for realism but are not photorealistic. Ground, walls and sky now use photos, but
   faces, clothes, tree shapes and distant buildings are still modelled in code and look like a game.
   Closing that gap needs scanned models, which would have to be downloaded.
-- Voices are synthetic: Supertonic 3's ten preset voices, shared among more than thirty parts at different pitch and
-  speed, so some people sound related. They were checked by length and level, not by ear. Speech goes through its own compressor and limiter, about 6 dB louder than
+- Voices are synthetic and invented: each of the 31 voices was designed from a description in words (`tools/voices.json`), none
+  imitates a real person, also not where the character is one. Passers-by and guests share twelve of them. They were checked by length and pitch, not by ear. Speech goes through its own compressor and limiter, about 6 dB louder than
   before, and other sounds step back while someone talks.
 - Apart from your invented flat in R1, the blocks cannot be entered. B Kapısı on Günışığı Sokağı is not built, because no photo of it was found.
 - Explorable radius is 345 m from the centre of Brandium, not the full 1 km.
@@ -266,9 +268,16 @@ the test bots and which traps to avoid.
 and reached 120 fps here. Map data and game rules are kept apart from rendering, so they
 can move to Unity or Unreal if the game outgrows the browser.
 
-**Voice model:** Supertonic 3 (OpenRAIL licence, which has use restrictions) sits in `../ses-modeli`, about
-570 MB with its Python environment and the previous recordings. It is not in the repository. The game only plays finished files, so
-the folder can go; it is needed again only to record new lines, and `tools/setup-voices.sh` brings it back.
+**Voice model:** [VoxCPM2](https://huggingface.co/openbmb/VoxCPM2) (Apache 2.0 licence) sits in `../ses-modeli`, about
+10 GB with its Python environment. It is not in the repository. Each voice is a description and one sentence in `tools/voices.json` and the
+clip made from them in `tools/voices/`; delete a clip and that voice's recordings to design it anew. Recording uses the graphics card when 5.4 GB of
+its memory are free (sixteen lines at once in `tools/choir.py`, about a second a line on an RTX 3070 Ti), otherwise the processor, which takes many times longer.
+
+**Your own name:** every line that says the player's name is recorded with "Melih" and without a name. With another name people leave it
+out, until the game has it recorded: `mahalle-sunucu.ps1`, the server for Windows that lies beside this folder, starts that by itself when you begin with a new
+name (54 lines, a few minutes) and the game uses each line as soon as it is ready. By hand: `tools\voices.ps1 -Name Ece`. These recordings
+stay on your computer in `assets/voice/names`; `server.mjs` and the public page do without them. The game only plays finished files, so
+the folder can go; it is needed again only to record new lines, and `tools/voices.ps1 -Setup` or `tools/setup-voices.sh` (not tried on a Mac yet) brings it back.
 
 To add a robot, add a line with its patrol loop to `ROBOTS` in `src/data/takeover.js`.
 To test without touching your own save, open `/?debug`, which uses a separate one (`/?debug&fresh` starts it from nothing).

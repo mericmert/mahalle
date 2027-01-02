@@ -9,7 +9,7 @@ const g = () => window.__game;
 function start() {
   const { mallInside, director, state } = g();
   document.querySelector('#view').requestPointerLock = () => {};
-  document.querySelector('.titlebox button')?.click();
+  document.querySelector('.titlebox .acts button')?.click();
   mallInside.prepare(60000);
   state.energy = 100;
   if (!director.mall.in) director.mall.enter();

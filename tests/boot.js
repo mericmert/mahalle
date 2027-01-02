@@ -2,8 +2,8 @@
 // at(x, z): café metres (cafeMap.js) to the world. look(from, to, fov, player): hold the camera there, all in café metres.
 import { toWorld } from '../src/world/cafeMap.js';
 export async function ready() {
-  while (!window.__game || !document.querySelector('.titlebox button')) await new Promise((r) => setTimeout(r, 200));
-  if (__game.mode === 'title') document.querySelector('.titlebox button').click();
+  while (!window.__game || !document.querySelector('.titlebox .acts button')) await new Promise((r) => setTimeout(r, 200));
+  if (__game.mode === 'title') document.querySelector('.titlebox .acts button').click();
   return window.__game;
 }
 export function look(from, to, fov = 40, player = null) {

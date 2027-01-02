@@ -13,7 +13,7 @@ export async function bench(n = 24, only = Object.keys(PLACES)) {
     gl = g.renderer.getContext(),
     px = new Uint8Array(4),
     out = {};
-  if (g.mode === 'title') document.querySelector('.titlebox button').click();
+  if (g.mode === 'title') document.querySelector('.titlebox .acts button').click();
   window.VIEW = null;
   g.hold(1);
   const sync = () => gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px);

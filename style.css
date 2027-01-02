@@ -280,6 +280,25 @@ kbd {
   margin-bottom: 14px;
   max-width: 44ch;
 }
+.picks {
+  display: inline-flex;
+}
+.pick {
+  padding: 8px 14px;
+  background: var(--cream);
+  color: var(--ink);
+  border-radius: 0;
+}
+.pick:first-child {
+  border-radius: 5px 0 0 5px;
+}
+.pick:last-child {
+  border-radius: 0 5px 5px 0;
+}
+.pick[aria-pressed='true'] {
+  background: var(--plate2);
+  color: #fff;
+}
 .titlebox .fine {
   font-size: 13px;
   opacity: 0.82;

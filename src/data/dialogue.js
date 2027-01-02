@@ -7,44 +7,80 @@ import { EVERYONE, CASHIERS } from './people.js';
 /** The player's name. Lines say {ad}; recordings exist for this name, lines with any other name are silent. */
 export const NAME = 'Melih';
 /** However the name was typed ("melih"), use the spelling the recordings were made with. */
-export const named = (t, who) =>
-  t.replaceAll('{ad}', !who || who.toLocaleLowerCase('tr') === NAME.toLocaleLowerCase('tr') ? NAME : who);
-export const VOICES = {
-  // rec: which Supertonic 3 voice records the lines; speed: how fast it talks; k shifts pitch and tempo together on playback
-  hero: { rec: 'M4', speed: 1.05, k: 1 },
-  barista: { rec: 'F1', speed: 1.05, k: 1 },
-  pump1: { rec: 'M3', speed: 0.92, k: 1 },
-  pump2: { rec: 'M1', speed: 1.05, k: 0.94 },
-  simitci: { rec: 'M5', speed: 1.1, k: 1.05 },
-  teyze: { rec: 'F5', speed: 0.92, k: 0.97 },
-  guard1: { rec: 'M3', speed: 1.05, k: 1 },
-  guard2: { rec: 'M1', speed: 0.95, k: 1 },
-  guard3: { rec: 'M4', speed: 1.08, k: 1.05 },
-  guard4: { rec: 'M1', speed: 0.9, k: 0.9 },
-  // Voices of the characters in people.js
-  m1: { rec: 'M2', speed: 1.05, k: 1 },
-  m2: { rec: 'M3', speed: 0.9, k: 0.92 },
-  m3: { rec: 'M1', speed: 1.05, k: 1.03 },
-  m4: { rec: 'M4', speed: 1.1, k: 1.06 },
-  m5: { rec: 'M5', speed: 1, k: 0.94 },
-  m6: { rec: 'M2', speed: 1, k: 0.91 },
-  w1: { rec: 'F4', speed: 1.05, k: 1 },
-  w2: { rec: 'F2', speed: 1.1, k: 1.05 },
-  w3: { rec: 'F3', speed: 1.02, k: 0.96 },
-  w4: { rec: 'F1', speed: 1, k: 0.95 },
-  w5: { rec: 'F5', speed: 1, k: 1 },
-  w6: { rec: 'F4', speed: 1.02, k: 1.08 },
-  mehmet: { rec: 'M3', speed: 0.95, k: 0.95 },
-  aleyna: { rec: 'F2', speed: 1.02, k: 1 },
-  meric: { rec: 'M5', speed: 1.02, k: 0.98 },
-  ceyda: { rec: 'F3', speed: 1, k: 1.04 },
-  robot: { rec: 'F2', speed: 1, k: 1.12, fx: 'robot' },
-  zifir: { rec: 'M5', speed: 0.88, k: 0.82, fx: 'robot' },
-  radio: { rec: 'M2', speed: 1.05, k: 1, fx: 'radio' },
-  deck: { rec: 'F3', speed: 1.05, k: 1, fx: 'radio' },
+export const named = (t, who, woman = false) => {
+  const raw = woman ? toHer(t) : t;
+  if (!raw.includes('{ad}')) return raw;
+  const out = raw.replaceAll('{ad}', !who || who.toLocaleLowerCase('tr') === NAME.toLocaleLowerCase('tr') ? NAME : who);
+  plain.set(out, nameless(raw));
+  return out;
 };
-/** Recordings are shared by characters with the same voice at the same speed. */
-export const voiceKey = (who, text) => `${VOICES[who].rec}@${VOICES[who].speed}|${text}`;
+/** What people call a man, as they would say it to a woman. */
+const toHer = (t) =>
+  t
+    .replace(/(?<!\p{L})abi(?!\p{L})/gu, 'abla')
+    .replace(/(?<!\p{L})Abi(?!\p{L})/gu, 'Abla')
+    .replace(/(?<!\p{L})delikanlı(?!\p{L})/gu, 'kızım');
+/** The line without the name, for names nobody has recorded: "Hoş geldin {ad}! Gel." becomes "Hoş geldin! Gel." */
+export const nameless = (t) =>
+  t
+    .replace(/^\{ad\},\s*(.)/u, (_, c) => c.toLocaleUpperCase('tr'))
+    .replace(/,?\s*\{ad\}(?=[.,!?:]|$)/gu, '')
+    .replace(/\{ad\}\s+/gu, '');
+/** Line with a name in it: the same line without. */
+export const plain = new Map();
+/** Folder of the recordings made for one name, in assets/voice/names. Short, because Windows allows 260 characters for a path. */
+export const nameId = (name) => {
+  let h = 2166136261;
+  for (const c of new TextEncoder().encode(name.toLocaleLowerCase('tr'))) h = Math.imul(h ^ c, 16777619) >>> 0;
+  return h.toString(16).padStart(8, '0');
+};
+/** "ahmet can" becomes "Ahmet Can"; only what a voice can say stays. */
+export const tidyName = (t) =>
+  (t ?? '')
+    .replace(/[^\p{L}\p{M} '’-]/gu, '')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, 16)
+    .replace(/(^|[ -])(\p{L})/gu, (_, a, b) => a + b.toLocaleUpperCase('tr'));
+/** How her name is shown: over what she says and in the prompts. */
+export const CEYDA = 'Ceyda (Müdür)';
+export const VOICES = {
+  // rec: the voice in tools/voices.json that records the lines; k shifts pitch and tempo together on playback; fx: what the sound goes through
+  hero: { rec: 'hero', k: 1 },
+  heroine: { rec: 'heroine', k: 1 },
+  barista: { rec: 'barista', k: 1 },
+  pump1: { rec: 'pump1', k: 1 },
+  pump2: { rec: 'pump2', k: 1 },
+  simitci: { rec: 'simitci', k: 1 },
+  teyze: { rec: 'teyze', k: 1 },
+  guard1: { rec: 'guard1', k: 1 },
+  guard2: { rec: 'guard2', k: 1 },
+  guard3: { rec: 'guard3', k: 1 },
+  guard4: { rec: 'guard4', k: 1 },
+  // Voices of the characters in people.js
+  m1: { rec: 'm1', k: 1 },
+  m2: { rec: 'm2', k: 1 },
+  m3: { rec: 'm3', k: 1 },
+  m4: { rec: 'm4', k: 1 },
+  m5: { rec: 'm5', k: 1 },
+  m6: { rec: 'm6', k: 1 },
+  w1: { rec: 'w1', k: 1 },
+  w2: { rec: 'w2', k: 1 },
+  w3: { rec: 'w3', k: 1 },
+  w4: { rec: 'w4', k: 1 },
+  w5: { rec: 'w5', k: 1 },
+  w6: { rec: 'w6', k: 1 },
+  mehmet: { rec: 'mehmet', k: 1 },
+  aleyna: { rec: 'aleyna', k: 1 },
+  meric: { rec: 'meric', k: 1 },
+  ceyda: { rec: 'ceyda', k: 1 },
+  robot: { rec: 'robot', k: 1, fx: 'robot' },
+  zifir: { rec: 'zifir', k: 0.9, fx: 'robot' },
+  radio: { rec: 'radio', k: 1, fx: 'radio' },
+  deck: { rec: 'deck', k: 1, fx: 'radio' },
+};
+/** Recordings belong to a voice, so characters with the same voice share them. */
+export const voiceKey = (who, text) => `${VOICES[who].rec}|${text}`;
 /** How English names should be read aloud by a Turkish voice. */
 export const SPOKEN = [
   ['Ice ', 'Ays '],
@@ -372,7 +408,7 @@ export const PEOPLE = {
   // herself, the shop and her staff. From kaffeeschutz.com (read January 2027): the head office in Mödling, the first Turkish branch in
   // Koşuyolu in 2020, 19 branches in January 2026, Bio Fairtrade coffee, their own roasting. How the drinks are made is general coffee knowledge.
   ceyda: {
-    name: 'Ceyda',
+    name: CEYDA,
     hello: [
       'Günaydın {ad}! Günün ilk kahvesi hep en güzelidir.',
       'Hoş geldin {ad}! Gözün masada, aklın kahvede, belli.',
@@ -832,7 +868,7 @@ export const PEOPLE = {
         id: 'meric',
         ask: 'Meriç ne anlatıyor?',
         keys: ['meric', 'ne anlat', 'ne konus'],
-        say: ['ZİFİR’i nasıl kapatacağını anlatıyor. Üçüncü planı bu.'],
+        say: ['Babana ZİFİR’i nasıl kapatacağını anlatıyor. Üçüncü planı bu.'],
       },
       { id: 'coffee', keys: ['kahve', 'ne iciyorsun', 'latte'], say: ['Buzlu latte. Koda’ya da bir kâse su getirdiler.'] },
       { id: 'hi', keys: ['merhaba', 'selam', 'gunaydin', 'iyi gunler', 'iyi aksamlar'], say: ['Merhaba {ad}!'] },
@@ -919,7 +955,7 @@ export const PEOPLE = {
         id: 'friends',
         ask: 'Meriç ile Aleyna ne yapıyor?',
         keys: ['meric', 'aleyna', 'koda', 'kopek'],
-        say: ['Yan masada plan kuruyorlar. Aralarında en akıllısı Koda.'],
+        say: ['Meriç bana plan anlatıyor, Aleyna yan masada. En akıllımız Koda.'],
       },
       {
         id: 'hungry',
@@ -1037,13 +1073,146 @@ export const KODA_LINES = [
   'Tamam Koda, tamam, {ad} bir yere gitmiyor.',
 ];
 
-/** Every [character, line] that should have a recording. */
-export function recordings() {
+/**
+ * Ceyda's rounds of the tables (src/actors/ceyda.js). Each entry is a question, which the guest answers with their own line of
+ * that name in people.js, and a friendly word at the end. bye: to guests who leave. later: when you do not answer her.
+ */
+export const ROUNDS = {
+  well: {
+    ask: [
+      'Merhaba, nasılsınız, iyi misiniz?',
+      'Hoş geldiniz! Keyfiniz yerinde mi?',
+      'Sizi görmek ne güzel. Bugün nasılsınız?',
+      'Nasıl gidiyor, rahat mısınız?',
+      'İyi misiniz, her şey yolunda mı?',
+    ],
+    close: [
+      'Duyduğuma sevindim. Bir şey lazım olursa buradayım.',
+      'Çok yaşayın! Keyfinize bakın.',
+      'Ne güzel. Rahatınıza bakın, acelemiz yok.',
+      'Sohbetiniz de kahve kadar güzel. Yine uğrarım.',
+    ],
+  },
+  drink: {
+    ask: ['Bugün ne içiyorsunuz?', 'Merak ettim, ne aldınız bugün?', 'Afiyet olsun! Seçiminiz ne oldu?'],
+    close: ['Güzel seçim, afiyet şeker olsun.', 'Ekibe söyleyeyim, çok sevinirler.', 'Bir dahaki sefere yenisini de denetirim size.'],
+  },
+  busy: {
+    ask: ['Bugün biraz kalabalığız, rahat edebildiniz mi?', 'Yer bulmakta zorlanmadınız umarım?'],
+    close: ['Anlayışınız için teşekkür ederim.', 'Size her zaman bir masa buluruz.'],
+  },
+  robots: {
+    ask: ['Yolda robotlarla karşılaştınız mı?', 'Dışarıdaki robotlar canınızı sıkmadı ya?'],
+    close: ['Burada güvendesiniz, içiniz rahat olsun.', 'Kapıdan içeri giremiyorlar, siz kahvenize bakın.'],
+  },
+  bye: [
+    'Güle güle, yine bekleriz!',
+    'Ayağınıza sağlık, yine bekleriz.',
+    'Yolunuz açık olsun, yine buyurun!',
+    'Görüşmek üzere, kendinize iyi bakın!',
+    'Teşekkür ederiz, yarın da bekleriz.',
+  ],
+  later: ['Sen keyfine bak, sonra konuşuruz.', 'Rahatını bozmayayım, ben buralardayım.'],
+};
+/** What Ceyda says when she comes to you; drink: only while you have one in your hand. Your answers: PEOPLE.visit. */
+export const VISITS = [
+  { say: 'Nasılsın {ad}, keyfin yerinde mi?' },
+  { say: 'Bir merhaba diyeyim dedim. Günün nasıl geçiyor {ad}?' },
+  { say: 'Kahven nasıl olmuş {ad}? Doğruyu söyle, alınmam.', drink: true },
+  { say: 'Dalıp gitmişsin {ad}. Ne düşünüyorsun?' },
+  { say: 'Yine bizdesin, çok sevindim. Nasıl gidiyor?' },
+  { say: '{ad}, rahat mısın, bir eksiğin var mı?' },
+];
+/** The talk that follows. Whatever you can ask Ceyda at her counter works here too. */
+const visit = [
+  {
+    id: 'fine',
+    ask: 'İyiyim, sağ ol. Sen nasılsın?',
+    keys: ['iyiyim', 'iyi', 'sen nasilsin', 'super', 'harika', 'fena degil'],
+    say: ['Ben de iyiyim. Masalar dolu, makine sıcak, sen de buradasın.'],
+    options: ['talk', 'taste', 'think', 'dream'],
+  },
+  {
+    id: 'tired',
+    ask: 'Biraz yorgunum aslında.',
+    keys: ['yorgunum', 'yorgun', 'kotu', 'moralim', 'uykum', 'sikildim'],
+    say: ['O zaman acele etme. Arkana yaslan, robotlar bir kahve boyu bekler.'],
+    options: ['talk', 'joke', 'think', 'dream'],
+  },
+  {
+    id: 'taste',
+    ask: 'Kahveniz çok güzel olmuş.',
+    keys: ['guzel olmus', 'cok guzel', 'eline saglik', 'begendim', 'lezzetli'],
+    say: ['Afiyet olsun! Baristaya söyleyeyim, bütün gün gülümser.'],
+  },
+  {
+    id: 'think',
+    ask: 'ZİFİR’i nasıl durduracağımı düşünüyorum.',
+    keys: ['dusunuyorum', 'durdur', 'nasil yenerim'],
+    say: ['Hepsini bir günde çözmek zorunda değilsin. Önce bir yudum, sonra bir robot.'],
+  },
+  {
+    id: 'talk',
+    ask: 'Vaktin varsa biraz sohbet edelim.',
+    keys: ['sohbet', 'vaktin var', 'konusalim', 'otursana'],
+    say: ['Sana her zaman iki dakikam var. Anlat bakalım.'],
+    options: ['today', 'hood', 'best', 'joke', 'dream'],
+  },
+  {
+    id: 'today',
+    ask: 'Bugün ilginç bir şey oldu mu?',
+    keys: ['ilginc', 'bugun ne oldu', 'ne var ne yok'],
+    say: ['Bir robot kapıda yarım saat menüyü okudu. Sonra hiçbir şey almadan gitti.'],
+  },
+  {
+    id: 'hood',
+    ask: 'Mahalle sence nasıl gidiyor?',
+    keys: ['mahalle', 'komsu', 'brandium'],
+    say: ['Işıklar geri geldikçe insanlar masadan daha geç kalkıyor. Bence iyiye gidiyoruz.'],
+  },
+  {
+    id: 'best',
+    ask: 'En sevdiğin müşteri kim?',
+    keys: ['en sevdigin musteri', 'musteri'],
+    say: ['Koda. Ama öbürlerine söyleme, alınırlar.'],
+  },
+  {
+    id: 'joke',
+    ask: 'Bana bir kahve şakası yap.',
+    keys: ['saka', 'fikra', 'guldur', 'komik'],
+    say: ['Filtre kahve neden sır tutamaz? Çünkü ne varsa süzer, sonunda hepsini döker.'],
+  },
+  {
+    id: 'dream',
+    ask: 'ZİFİR gidince ilk ne yapacaksın?',
+    keys: ['gidince', 'bitince', 'hayal'],
+    say: ['Bütün masaları meydana çıkaracağım, kahveler benden. Sana da baş köşe ayrıldı.'],
+  },
+  {
+    id: 'bye',
+    ask: 'Sonra konuşuruz Ceyda.',
+    keys: ['gorusuruz', 'sonra', 'hosca kal', 'bay', 'kolay gelsin'],
+    say: ['Tabii {ad}, ben buralardayım. Bir şey lazım olursa seslen.'],
+    end: true,
+  },
+];
+PEOPLE.visit = {
+  name: CEYDA,
+  hello: [VISITS[0].say, VISITS[1].say, VISITS[4].say],
+  lost: ['Makine tıslayınca kaçırdım. Ne dedin {ad}?', 'Anlayamadım, kalabalıktan herhâlde. Tekrar eder misin?'],
+  first: ['fine', 'tired', 'taste', 'think', 'talk', 'bye'],
+  topics: [...visit, ...PEOPLE.ceyda.topics.filter((q) => !visit.some((k) => k.id === q.id))],
+};
+
+/** Every [character, line] that should have a recording. With a name: only the lines that say it. */
+export function recordings(name) {
   const out = new Map(),
+    put = (who, t) => out.set(voiceKey(who, t), [who, t]),
     add = (who, raw) => {
       if (!raw) return;
-      const t = named(raw);
-      out.set(voiceKey(who, t), [who, t]);
+      if (name) return raw.includes('{ad}') && put(who, named(raw, name));
+      for (const t of new Set([named(raw), nameless(raw), named(raw, '', true)])) put(who, t);
+      if (who === 'hero') put('heroine', raw);
     },
     cast = {
       barista: ['barista'],
@@ -1053,16 +1222,19 @@ export function recordings() {
       meric: ['meric'],
       mehmet: ['mehmet'],
       ceyda: ['ceyda'],
+      visit: ['ceyda'],
     },
     /** The people of people.js say their own line, or the one everybody has. */
     members = (id) => EVERYONE.filter(([k]) => k === id).map(([, q]) => q);
   for (const t of KODA_LINES) add('aleyna', t);
+  for (const q of Object.values(ROUNDS)) for (const t of Array.isArray(q) ? q : [...q.ask, ...q.close]) add('ceyda', t);
+  for (const q of VISITS) add('ceyda', q.say);
   for (const [id, p] of Object.entries(PEOPLE)) {
     for (const q of members(id)) {
       for (const t of q.hello ? [] : [...p.hello, ...(p.helloFoot ?? [])]) add(q.voice, t);
       if (!q.lost) for (const t of p.lost) add(q.voice, t);
       for (const k of p.topics) for (const t of q[k.id] ? [] : (k.say ?? [])) add(q.voice, t);
-      for (const k of ['hello', 'lost', 'again', ...p.topics.map((n) => n.id)]) add(q.voice, q[k]);
+      for (const k of ['hello', 'lost', 'again', 'well', ...p.topics.map((n) => n.id)]) add(q.voice, q[k]);
       for (const t of [q.pet ?? [], q.ash ?? []].flat()) add(q.voice, t);
       if (id === 'passer' || id === 'guest') for (let h = 0; h < 12; h++) add(q.voice, timeLine(h));
       for (const o of q.orders ?? []) add(q.voice, MENU.find((m) => m.id === o).want);

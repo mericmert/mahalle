@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { ROADS, BUILDINGS } from './data/brandium.js';
 import { PLACES, CATS, DOGS, PLATE } from './data/places.js';
-import { NAME } from './data/dialogue.js';
+import { NAME, tidyName } from './data/dialogue.js';
 import { damp } from './core/mathx.js';
 import { CollisionWorld } from './core/collision.js';
 import { Audio } from './core/audio.js';
@@ -111,7 +111,7 @@ for (const p of crowd.people) actors.add(p.h.root);
 if (HANDHELD) await ready(crowd.root);
 const taxis = new Taxis(crowd, traffic, audio),
   cats = CATS.map((d) => new Cat(d)),
-  player = new Player(world);
+  player = new Player(world, state.hero);
 await made(player.root, player.scooter);
 actors.add(player.root, { always: true });
 const polo = new Car(world, stage.mall.polo),
@@ -404,7 +404,7 @@ function surroundings(dt) {
   garage.update(dt, pos, polo.pos);
   homes.update(dt, pos, polo.pos);
   stage.grounds.update(time);
-  stage.schutz.update(dt, [pos, ...cafe.list.filter((g) => g.state !== 'away' && g.state !== 'sit'), ...cast.crew.list]);
+  stage.schutz.update(dt, [pos, ...cafe.list.filter((g) => g.state !== 'away' && g.state !== 'sit'), ...cast.crew.list, cast.ceyda]);
   crowd.update(dt, pos, state.coreDown ? 1 : 0.15 + state.freed.length * 0.18);
   taxis.update(dt, pos);
   cast.update(dt, player, polo);
@@ -544,7 +544,8 @@ function begin(handle) {
   if (store.stale) return location.reload(); // played in another tab since this one was loaded
   store.claim();
   if (store.restored) ui.toast('Kayıt bozulmuştu, yedekten açıldı');
-  state.handle = handle || NAME;
+  state.handle = tidyName(handle) || NAME;
+  voice.learn(state.handle);
   audio.start();
   document.querySelector('#hud').hidden = false;
   cam.yaw = player.yaw;
@@ -570,7 +571,20 @@ director.hands.warm(() => {
 });
 lens.off = false;
 document.querySelector('#loading')?.remove();
-ui.title(begin, state.xp > 0 || state.story > 0, state.handle);
+/** A character chosen on the title screen. */
+function choose(hero) {
+  Object.assign(state.hero, hero);
+  const h = player.become(state.hero);
+  h.animate(0.05, 0);
+  player.root.position.copy(player.pos);
+  player.root.rotation.y = player.yaw;
+  measure(h.root);
+  h.root.traverse((o) => {
+    o.frustumCulled = false;
+  });
+  follow.portrait = true;
+}
+ui.title(begin, state.xp > 0 || state.story > 0, state.handle, state.hero, choose);
 requestAnimationFrame(frame);
 
 if (debug)

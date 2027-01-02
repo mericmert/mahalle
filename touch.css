@@ -345,6 +345,18 @@ html:not(.touch) #touch,
   font-size: 11.5px;
   margin: 12px 0 0;
 }
+@media (max-aspect-ratio: 3/4) {
+  .touch #overlay.title {
+    background: linear-gradient(0deg, rgba(18, 24, 28, 0.9) 45%, rgba(18, 24, 28, 0.05) 70%);
+  }
+  .touch .titlebox {
+    margin: auto 0 0;
+    max-width: 100%;
+  }
+  .touch .titlebox .handle {
+    flex-wrap: wrap;
+  }
+}
 .touch .talk {
   width: 100%;
   margin-bottom: 0;

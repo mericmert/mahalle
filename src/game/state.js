@@ -47,6 +47,7 @@ export function freshState() {
     hands: null,
     treats: 0,
     handle: NAME,
+    hero: { woman: false, blonde: false }, // how the player looks, chosen on the title screen
     trace: 0,
     shields: 0,
     upgrades: [],
@@ -120,6 +121,7 @@ function repair(s) {
     arcade: Math.max(0, s.mall.arcade | 0),
     plays: Math.max(0, s.mall.plays | 0),
   };
+  s.hero = { woman: s.hero.woman === true, blonde: s.hero.blonde === true };
   s.hour = ((s.hour % 24) + 24) % 24;
   s.habits = s.habits.filter((h) => h && typeof h.text === 'string').slice(0, MAX_HABITS);
   if (s.car && !['x', 'z', 'yaw'].every((k) => Number.isFinite(s.car[k]))) s.car = null;

@@ -22,8 +22,23 @@ export class FollowCamera {
     const wide = (2 * Math.atan(Math.tan(0.42) / this.camera.aspect) * 180) / Math.PI;
     return clamp(wide, 58, 80);
   }
+  /** The player's character from the front, beside the title's text, while it is being chosen. */
+  showPlayer() {
+    const { pos: p, yaw } = this.player,
+      fx = Math.sin(yaw),
+      fz = Math.cos(yaw),
+      upright = this.camera.aspect < 0.75, // a phone: the text is below the character, not beside
+      side = upright ? 0 : clamp(this.camera.aspect - 0.45, 0, 1) * 1.1; // how far right of the middle
+    this.camera.position.set(p.x + fx * 2.9, p.y + 1.5, p.z + fz * 2.9);
+    this.camera.lookAt(p.x - fz * side, p.y + (upright ? 0.78 : 1.12), p.z + fx * side);
+    if (this.camera.fov !== 42) {
+      this.camera.fov = 42;
+      this.camera.updateProjectionMatrix();
+    }
+  }
   /** A slow turn around the mall behind the title. */
   showTitle(time) {
+    if (this.portrait) return this.showPlayer();
     const a = 0.9 + Math.sin(time * 0.05) * 0.5;
     this.camera.position.set(30 + Math.sin(a) * 88, 30, 78 + Math.cos(a) * 88);
     this.camera.lookAt(34, 12, 40);
@@ -61,8 +76,11 @@ export class FollowCamera {
       sin = Math.sin(cam.yaw),
       cos = Math.cos(cam.yaw);
     fwd.set(sin * cp, -Math.sin(pitch), cos * cp);
-    const shoulder = (sit && !desk) || car ? 0 : 0.42,
-      tx = p.x - cos * shoulder,
+    let shoulder = (sit && !desk) || car ? 0 : 0.42;
+    // Beside a wall the view moves in behind the head, or it would start inside the wall and look through it
+    if (shoulder)
+      shoulder = clamp(world.raycast(p.x, p.z, -cos, sin, shoulder + 0.3, headY + 0.3, p.y) - 0.3, 0, shoulder);
+    const tx = p.x - cos * shoulder,
       tz = p.z + sin * shoulder;
 
     // Keep walls, the ground and ceilings out of the lens: fast in, slow out.
@@ -85,8 +103,9 @@ export class FollowCamera {
         max = Math.min(max, (FLAT.y + FLAT.H - 0.25 - headY) / Math.sin(cam.pitch + 1e-4));
     } else if (indoors(p.x, p.z) && cam.pitch > 0)
       max = Math.min(max, (ceilingAt(p.x, p.z) - 0.35 - headY) / Math.sin(cam.pitch + 1e-4));
-    max = Math.max(0.5, max);
-    this.dist = damp(this.dist, max, max < this.dist ? 30 : 4, dt);
+    if (roofed(p) && pitch > 0) max = Math.min(max, (CEIL - 0.25 - headY) / Math.sin(pitch + 1e-4));
+    max = Math.max(0.2, max); // closer than a back against the wall
+    this.dist = Math.min(damp(this.dist, max, max < this.dist ? 30 : 4, dt), max + 0.1); // never behind the wall, however fast you turn
 
     eye.set(tx, headY, tz).addScaledVector(fwd, -this.dist);
     camera.position.copy(eye);

@@ -74,9 +74,11 @@ const mix = (a, b, t) => a + (b - a) * t;
 
 /**
  * On the head: cap plus strands combed from the parting down past the jaw. Head joint at y 0, faces +z.
- * seed: another head of hair; part: where the parting is, + to her left; calm: how far down the hair stays straight, 0..1.
+ * seed: another head of hair; part: where the parting is, + to her left; calm: how far down the hair stays straight, 0..1;
+ * count, fine: more and thinner strands; drop: how much further down they hang; low: how much lower the hairline sits;
+ * frame: where the first strand ends, as an angle from the nose: smaller covers more of the forehead; gap: width of the parting.
  */
-export function wavyCap(hair, tips, { seed = 91, part: PART = 0.014, calm = 0.3 } = {}) {
+export function wavyCap(hair, tips, { seed = 91, part: PART = 0.014, calm = 0.3, count = 84, fine = 1, drop = 0, low = 0, frame = 1.2, gap = 0.06 } = {}) {
   const s = new Strands(hair, tips),
     r = rng(seed),
     C = [0, 0.137, -0.01],
@@ -89,25 +91,25 @@ export function wavyCap(hair, tips, { seed = 91, part: PART = 0.014, calm = 0.3 
         0.03,
       );
       d += 0.004 * Math.exp(-(((x - PART) / 0.005) ** 2)) * (y > 0.2 && z > -0.06 ? 1 : 0);
-      return smax(d, -ellipsoid(x, y, z, 0, 0.07, 0.11, 0.092 - 0.012 * Math.max(0, (y - 0.12) / 0.08), 0.15, 0.125), 0.012);
+      return smax(d, -ellipsoid(x, y, z, 0, 0.07, 0.11, 0.092 - 0.012 * Math.max(0, (y - 0.12) / 0.08), 0.15 - low, 0.125), 0.012);
     },
     [-0.13, -0.13, -0.15],
     [0.13, 0.28, 0.12],
-    0.0095,
+    low ? 0.006 : 0.0095,
   );
   const from = new THREE.Vector3(),
     to = new THREE.Vector3(),
     d = new THREE.Vector3();
   for (const side of [-1, 1])
-    for (let i = 0; i < 84; i++) {
-      const q = ((i + r() * 0.8) / 84) ** 1.3, // 0 at the forehead, 1 at the back
-        turn = mix(1.2, 3.05, q),
+    for (let i = 0; i < count; i++) {
+      const q = ((i + r() * 0.8) / count) ** 1.3, // 0 at the forehead, 1 at the back
+        turn = mix(frame, 3.05, q),
         phase = q * 9 + r() * 0.8,
         amp = 0.005 + r() * 0.003,
         out = 1.0 + r() * 0.03;
-      from.set(PART * 9 + side * 0.06, 1, mix(1.15, -0.75, q)).normalize();
+      from.set(PART * 9 + side * gap, 1, mix(1.15, -0.75, q)).normalize();
       to.set(Math.sin(turn) * side, -0.12, Math.cos(turn)).normalize();
-      const end = -0.07 - r() * 0.05;
+      const end = -0.07 - r() * 0.05 - drop * (0.5 + 0.5 * r());
       s.add(
         (t, v) => {
           const k = Math.min(1, t / 0.62);
@@ -126,7 +128,7 @@ export function wavyCap(hair, tips, { seed = 91, part: PART = 0.014, calm = 0.3 
           v.z += Math.cos(t * 15 + phase) * w * 1.6;
           return v;
         },
-        0.0052 + r() * 0.003,
+        (0.0052 + r() * 0.003) * fine,
         20,
         0.78 + r() * 0.5,
         0,
@@ -183,6 +185,101 @@ export function wavyLengths(hair, tips, { seed = 17, calm = 0, front = FRONT } =
     );
   for (const l of front) lock(...l);
   return s.build();
+}
+
+/** Where the ponytail is tied, for the band round it. Head joint at y 0. */
+export const TIE = [0, 0.229, -0.088];
+/** Where tied hair starts on one side: forehead, temple, above the ear, behind it, nape. */
+const LINE = [[0, 0.212, 0.07], [0.05, 0.198, 0.066], [0.08, 0.16, 0.04], [0.09, 0.13, 0.008], [0.09, 0.118, -0.03], [0.076, 0.06, -0.058], [0.04, 0.025, -0.08], [0, 0.018, -0.084]]; // prettier-ignore
+/** Hair combed back into a high ponytail, with a fringe and a loose lock before each ear. The ears stay free. */
+export function tiedHair(hair, tips) {
+  const s = new Strands(hair, tips),
+    r = rng(71),
+    C = [0, 0.137, -0.01],
+    R = [0.0985, 0.127, 0.108],
+    cap = mesh(
+      (x, y, z) => {
+        let d = ellipsoid(x, y, z, ...C, R[0] - 0.003, R[1] - 0.003, R[2] - 0.003);
+        d = smax(d, -ellipsoid(x, y, z, 0, 0.07, 0.11, 0.108, 0.146, 0.125), 0.008);
+        return smax(d, -ellipsoid(Math.abs(x), y, z, 0.1, 0.085, 0.004, 0.034, 0.04, 0.036), 0.008);
+      },
+      [-0.13, -0.02, -0.15],
+      [0.13, 0.28, 0.12],
+      0.006,
+    ),
+    on = (v, d, out) => v.set(C[0] + d.x * R[0] * out, C[1] + d.y * R[1] * out, C[2] + d.z * R[2] * out),
+    dir = (p) => new THREE.Vector3((p.x - C[0]) / R[0], (p.y - C[1]) / R[1], (p.z - C[2]) / R[2]).normalize(),
+    knot = dir(new THREE.Vector3(...TIE)),
+    line = new THREE.CatmullRomCurve3(LINE.map((q) => new THREE.Vector3(...q))),
+    d = new THREE.Vector3();
+  // combed back from the hairline to the band
+  for (const side of [-1, 1])
+    for (let i = 0; i < 120; i++) {
+      const p = line.getPoint(Math.min(1, (i + r()) / 120));
+      p.x *= side;
+      const a = dir(p),
+        out = 1 + r() * 0.018;
+      s.add((t, v) => on(v, d.copy(a).lerp(knot, t ** 0.9).normalize(), out + 0.035 * Math.sin(t * Math.PI)), 0.0036 + r() * 0.0022, 14, 0.76 + r() * 0.5, 0, 0.3); // prettier-ignore
+    }
+  // the tail: up out of the band and down behind her left shoulder, so that it also shows from the front
+  const tail = new THREE.CatmullRomCurve3(
+    [TIE, [0.018, 0.275, -0.125], [0.07, 0.235, -0.165], [0.112, 0.12, -0.165], [0.122, 0, -0.15], [0.108, -0.1, -0.155]].map((q) => new THREE.Vector3(...q)),
+  );
+  for (let i = 0; i < 230; i++) {
+    const turn = r() * Math.PI * 2,
+      wide = Math.sqrt(r()),
+      phase = turn + r() * 0.6,
+      long = 0.8 + r() * 0.2;
+    s.add(
+      (t, v) => {
+        tail.getPoint(t * long, v);
+        const fan = 0.012 + 0.034 * Math.sin(Math.min(1, t * 1.5) * Math.PI * 0.5) * (1 - 0.45 * t * t),
+          w = 0.007 * Math.min(1, t * 2);
+        v.x += Math.cos(turn) * wide * fan * 1.25 + Math.sin(t * 13 + phase) * w;
+        v.z += Math.sin(turn) * wide * fan * 0.85 + Math.cos(t * 13 + phase) * w * 0.6;
+        v.y += Math.sin(turn) * wide * fan * 0.7 * Math.max(0, 1 - t * 2.5);
+        return v;
+      },
+      0.0046 + r() * 0.0026,
+      26,
+      0.72 + r() * 0.58,
+      0.1,
+      1,
+    );
+  }
+  // the fringe: swept a little to one side, longer towards the temples
+  for (let i = 0; i < 130; i++) {
+    const k = ((i + r()) / 130) * 2 - 1,
+      a = dir(new THREE.Vector3(k * 0.03 - 0.012, 0.25, 0.012)),
+      end = 0.147 - 0.03 * Math.abs(k) ** 2.6 + (r() - 0.5) * 0.009,
+      b = dir(new THREE.Vector3(k * 0.08 + 0.005, end, 0.085 - 0.04 * k * k)),
+      out = 1.03 + r() * 0.03;
+    s.add((t, v) => on(v, d.copy(a).lerp(b, t).normalize(), out + 0.035 * Math.sin(t * Math.PI)), 0.0036 + r() * 0.002, 14, 0.78 + r() * 0.5, 0, 0.45); // prettier-ignore
+  }
+  for (const side of [-1, 1]) {
+    const lock = new THREE.CatmullRomCurve3(
+      [[0.06, 0.212, 0.045], [0.0905, 0.15, 0.05], [0.0915, 0.095, 0.052], [0.084, 0.045, 0.056], [0.079, 0.012, 0.05]].map(([x, y, z]) => new THREE.Vector3(x * side, y, z)), // prettier-ignore
+    );
+    for (let i = 0; i < 14; i++) {
+      const ox = (r() - 0.5) * 0.006,
+        oz = (r() - 0.5) * 0.018,
+        long = 0.78 + r() * 0.22;
+      s.add(
+        (t, v) => {
+          lock.getPoint(t * long, v);
+          v.x += ox + side * 0.003 * Math.sin(t * 8 + oz * 90);
+          v.z += oz * (1 - 0.5 * t);
+          return v;
+        },
+        0.0032 + r() * 0.0014,
+        18,
+        0.8 + r() * 0.45,
+        0,
+        0.7,
+      );
+    }
+  }
+  return s.build(cap);
 }
 
 /** Short, full hair combed up from the forehead, back and to the left: strands over the shell that heroHead makes. */

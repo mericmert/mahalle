@@ -51,7 +51,7 @@ const controls = (touch) =>
 
 /** Methods of UI (see the end of ui.js): title, pause, messages, life log, deck, map, summary. */
 export const menus = {
-  title(onStart, returning, handle) {
+  title(onStart, returning, handle, hero, onLook) {
     const go = el('button', { textContent: returning ? 'Devam et' : 'Başla' }),
       name = el('input', { value: handle, placeholder: NAME, maxLength: 16, id: 'handle' }),
       start = () => onStart(name.value.trim());
@@ -60,6 +60,18 @@ export const menus = {
       if (e.key === 'Enter') start();
     };
     go.setAttribute('autofocus', '');
+    /** Two buttons of which one is on. */
+    const pair = (label, key, words) => {
+      const all = words.map((t, i) => {
+        const b = el('button', { type: 'button', className: 'pick', textContent: t, ariaPressed: String(!!hero[key] === !!i) });
+        b.onclick = () => {
+          all.forEach((q) => (q.ariaPressed = String(q === b)));
+          onLook({ [key]: !!i });
+        };
+        return b;
+      });
+      return el('div', { className: 'picks', role: 'group', ariaLabel: label }, ...all);
+    };
     this.show(
       'title',
       el(
@@ -75,6 +87,13 @@ export const menus = {
             'ZİFİR her veriyi uydurabilir, bir insanın gerçekten yaptığı şey hariç. Gerçek alışkanlıkların kıvılcıma, kıvılcımlar da hack gücüne dönüşür.',
         }),
         el('label', { className: 'handle' }, 'Adın', name),
+        el(
+          'div',
+          { className: 'handle' },
+          'Karakterin',
+          pair('Kadın ya da erkek', 'woman', ['Erkek', 'Kadın']),
+          pair('Saç rengi', 'blonde', ['Esmer', 'Sarışın']),
+        ),
         el('div', { className: 'acts' }, go),
         el('p', {
           className: 'fine',

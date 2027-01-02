@@ -49,7 +49,7 @@ export async function fuzz(rounds = 400, seed = 1) {
     },
     pick = (l) => l[Math.floor(r() * l.length)];
   document.querySelector('#view').requestPointerLock = () => {};
-  if (g.mode === 'title') document.querySelector('.titlebox button').click();
+  if (g.mode === 'title') document.querySelector('.titlebox .acts button').click();
   const key = (type, code) =>
     window.dispatchEvent(
       new KeyboardEvent(type, { code, key: code.replace(/^Key|^Digit/, ''), bubbles: true, cancelable: true }),

@@ -1,8 +1,11 @@
 // Packs the whole game into one HTML file that needs no server and asks the network for nothing:
 //   node tools/make-single.mjs [out.html]        default: ../mahalle-tek-dosya.html
+// With --parts the voices go into two files beside it (sesler-1.txt, sesler-2.txt), for the public page: each stays below
+// 10 MB and the title shows before the voices have arrived. That page needs a server.
 // Pictures, skies and voices are made smaller on the way; the originals in assets/ are only read. Needs a Mac (sips, afconvert)
-// and esbuild: $ESBUILD, or a copy that is already on the PATH or in npm's npx cache. Nothing is downloaded.
+// or the voice model's Python on Windows (shrink.py), and esbuild: $ESBUILD, or a copy that is already on the PATH or in npm's npx cache. Nothing is downloaded.
 import { execFileSync, execFile } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import { promisify } from 'node:util';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -11,13 +14,15 @@ import zlib from 'node:zlib';
 import { fileURLToPath } from 'node:url';
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..'),
-  out = path.resolve(process.argv[2] ?? path.join(root, '../mahalle-tek-dosya.html')),
+  PARTS = process.argv.includes('--parts') ? 2 : 0,
+  out = path.resolve(process.argv.slice(2).find((a) => !a.startsWith('--')) ?? path.join(root, '../mahalle-tek-dosya.html')),
   tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'mahalle-tek-')),
   run = promisify(execFile),
   at = (...p) => path.join(root, ...p),
   PHOTO = 512, // pixels; what a phone would keep of them anyway
   SKY = 2, // skies are this many times narrower and lower
-  VOICE = [16000, 16000]; // samples and bits per second
+  PYTHON = process.platform === 'win32' ? path.join(root, '../ses-modeli/python/python.exe') : null,
+  VOICE = [16000, PYTHON ? 24000 : 16000]; // samples and bits per second; the encoder on Windows needs more bits to sound as good
 
 function esbuild() {
   const cache = path.join(os.homedir(), '.npm/_npx'),
@@ -84,16 +89,29 @@ const info = JSON.parse(fs.readFileSync(at('assets/info.json')));
 for (const k of Object.keys(info.sky)) Object.assign(info.sky[k], sky(k, info.sky[k]));
 files['info.json'] = Buffer.from(JSON.stringify(info));
 
+const jobs = { size: PHOTO, rate: VOICE[0], bits: VOICE[1], pictures: [], voices: [] }, // for shrink.py
+  quality = (f) => (/_[ce]\./.test(f) ? 45 : 55);
 for (const f of fs.readdirSync(at('assets'))) {
   if (f.endsWith('.webp')) files[f] = fs.readFileSync(at('assets', f));
   if (!/\.(jpg|png)$/.test(f)) continue;
   const to = path.join(tmp, `${f}.jpg`);
-  await run('sips', ['-Z', PHOTO, '-s', 'format', 'jpeg', '-s', 'formatOptions', /_[ce]\./.test(f) ? 45 : 55, at('assets', f), '--out', to].map(String));
+  if (PYTHON) {
+    jobs.pictures.push([at('assets', f), to, quality(f), f]);
+    continue;
+  }
+  await run('sips', ['-Z', PHOTO, '-s', 'format', 'jpeg', '-s', 'formatOptions', quality(f), at('assets', f), '--out', to].map(String));
   files[f] = fs.readFileSync(to);
 }
 
 const voices = fs.readdirSync(at('assets/voice')).filter((f) => f.endsWith('.m4a')),
-  queue = [...voices];
+  queue = PYTHON ? [] : [...voices];
+if (PYTHON) {
+  jobs.voices = voices.map((f) => [at('assets/voice', f), path.join(tmp, `${f}.aac`)]);
+  const input = JSON.stringify({ ...jobs, pictures: jobs.pictures.map((q) => q.slice(0, 3)) });
+  execFileSync(PYTHON, ['-I', at('tools/shrink.py')], { input, stdio: ['pipe', 'inherit', 'inherit'] });
+  for (const [, to, , f] of jobs.pictures) files[f] = fs.readFileSync(to);
+  voices.forEach((f, i) => (files[`voice/${f}`] = fs.readFileSync(jobs.voices[i][1])));
+}
 await Promise.all(
   Array.from({ length: 8 }, async () => {
     for (let f; (f = queue.pop()); ) {
@@ -109,11 +127,28 @@ fs.rmSync(tmp, { recursive: true });
 // ---- The page ------------------------------------------------------------
 /** Runs in the page before the game: answers its requests for assets, and lends it a storage where there is none. */
 function before() {
-  const lines = document.querySelector('#assets').textContent.trim().split('\n'),
-    files = new Map(lines.map((l) => l.split(' '))),
+  const box = document.querySelector('#assets'),
+    parts = (box.dataset.parts ?? '').split(' ').filter(Boolean),
+    files = new Map(),
+    read = (text) => text.trim().split('\n').forEach((l) => files.set(...l.split(' '))),
     real = globalThis.fetch,
     HOME = 'https://mahalle.invalid/assets/';
-  document.querySelector('#assets').remove();
+  read(box.textContent);
+  box.remove();
+  // Files beside the page. One that fails is asked for again with the next line that needs it
+  const loading = new Map(),
+    load = (p) => {
+      if (!loading.has(p))
+        loading.set(
+          p,
+          real(p)
+            .then((r) => (r.ok ? r.text() : Promise.reject(r.status)))
+            .then(read)
+            .catch(() => loading.delete(p)),
+        );
+      return loading.get(p);
+    };
+  parts.forEach(load);
   const bytes = (text) => {
     const s = atob(text),
       b = new Uint8Array(s.length);
@@ -130,6 +165,7 @@ function before() {
   globalThis.fetch = async (url, ...rest) => {
     if (!String(url).startsWith(HOME)) return real(url, ...rest);
     const name = String(url).slice(HOME.length);
+    if (!files.has(name) && name.endsWith('.m4a')) await Promise.all(parts.map(load));
     if (!files.has(name)) return new Response(null, { status: 404 });
     const b = bytes(files.get(name));
     return new Response(name.endsWith('.rgbe') ? await sky(b) : b);
@@ -157,10 +193,20 @@ swap('<link rel="stylesheet" href="style.css"><link rel="stylesheet" href="touch
 swap('<script type="importmap">{"imports":{"three":"./vendor/three/three.module.min.js"}}</script>\n', '');
 swap('<title>', '<meta name="robots" content="noindex,nofollow"><title>'); // the public page stays out of search engines
 swap('start.command açık mı diye bak, sonra sayfayı yenile.', 'Sayfayı yenile.');
-const packed = Object.entries(files).map(([name, b]) => `${name} ${b.toString('base64')}`);
+const packed = [],
+  apart = Array.from({ length: PARTS }, () => []);
+Object.entries(files).forEach(([name, b], i) =>
+  (PARTS && name.endsWith('.m4a') ? apart[i % PARTS] : packed).push(`${name} ${b.toString('base64')}`),
+);
+const names = apart.map((lines, i) => {
+  const text = lines.join('\n'),
+    name = `sesler-${i + 1}.txt`;
+  fs.writeFileSync(path.join(path.dirname(out), name), text);
+  return `${name}?${createHash('sha1').update(text).digest('hex').slice(0, 8)}`; // a new version is not mixed with an old one
+});
 swap(
   '<script type="module" src="src/main.js"></script>',
-  `<script type="text/plain" id="assets">\n${packed.join('\n')}\n</script>\n<script>(${before})();</script>\n<script type="module">\n${js}</script>`,
+  `<script type="text/plain" id="assets" data-parts="${names.join(' ')}">\n${packed.join('\n')}\n</script>\n<script>(${before})();</script>\n<script type="module">\n${js}</script>`,
 );
 fs.writeFileSync(out, html);
 

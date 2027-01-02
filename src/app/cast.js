@@ -47,7 +47,7 @@ export class Cast {
       h.root.position.set(q.x, q.y, q.z);
       h.root.rotation.y = q.yaw;
       scene.add(h.root);
-      return { x: q.x, z: q.z, h, woman: i === 0 };
+      return { x: q.x, z: q.z, yaw: q.yaw, h, woman: i === 0 };
     });
 
     const pump = { top: 0xc9202a, accent: 0xf6c400, bottom: 0x2a2d33, shoes: 0x1c1c1e, denim: false };
@@ -78,6 +78,7 @@ export class Cast {
       .filter((c) => !c.by && !c.work)
       .forEach((c, i) => i % 6 === 1 && this.service.put(c, ['mug', 'ice', 'tea'][i % 3]));
     this.crew = new Crew(scene, world, this.cafe, this.service);
+    this.ceyda.join(this.cafe, this.crew, this.regulars);
     this.friends = new Friends(scene, world);
     Object.assign(this.cafe, { barista: this.barista, voice, ui, service: this.service });
   }
@@ -87,7 +88,7 @@ export class Cast {
   }
   /** Everyone the player bumps into: each has push(pos, r). */
   get solid() {
-    return [...this.walkers, this.crew];
+    return [...this.walkers, this.crew, this.ceyda];
   }
   /** Bodies that Actors simplifies with distance. */
   get bodies() {

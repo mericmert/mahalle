@@ -45,8 +45,8 @@ export class CollisionWorld {
     return out;
   }
 
-  /** `from`: height of its underside, for things that stand on a roof; you can walk below it. */
-  addPolygon(pts, h, from = 0) {
+  /** `from`: height of its underside, for things that stand on a roof; you can walk below it. Left out, it goes all the way down: the car park lies below 0. */
+  addPolygon(pts, h, from = -Infinity) {
     const xs = pts.map((p) => p[0]),
       zs = pts.map((p) => p[1]);
     const item = { pts, h, from };
@@ -67,6 +67,15 @@ export class CollisionWorld {
       ].map(([a, b]) => [x + a * c + b * s, z - a * s + b * c]),
       h,
     );
+  }
+
+  /** Take something away again that an add… method returned. */
+  remove(it) {
+    for (const list of this.grid.values()) {
+      const i = list.indexOf(it);
+      if (i >= 0) list.splice(i, 1);
+    }
+    this.count--;
   }
 
   addCircle(x, z, r, h) {

@@ -11,7 +11,7 @@ export async function drive() {
     { player: p, polo: c, keys, world, net, director: d, state: s } = g,
     log = {};
   document.querySelector('#view').requestPointerLock = () => {};
-  if (g.mode === 'title') document.querySelector('.titlebox button').click();
+  if (g.mode === 'title') document.querySelector('.titlebox .acts button').click();
   const expect = (k, v) => {
       log[k] = v === true ? 'ok' : v;
       if (!v) throw new Error(`failed: ${k} ${JSON.stringify(log)}`);

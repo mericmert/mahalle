@@ -20,7 +20,7 @@ export async function glare(hours = [7, 9, 12, 16, 18.5, 20, 23], spots = SPOTS,
     r = g.renderer,
     main = g.post.main,
     out = {};
-  if (g.mode === 'title') document.querySelector('.titlebox button').click();
+  if (g.mode === 'title') document.querySelector('.titlebox .acts button').click();
   g.hold(1);
   const half = THREE.DataUtils.fromHalfFloat;
   for (const hour of hours) {

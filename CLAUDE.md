@@ -6,15 +6,15 @@ Players read `README.md`; it also lists which places are real, estimated or inve
 ## Rules
 - Everything the player sees or hears is Turkish. Code, comments and docs are English.
 - Ask before downloading or installing anything. If the voice model is in `../ses-modeli`, leave it there; on a new computer
-  `tools/setup-voices.sh` downloads it.
+  `tools/voices.ps1 -Setup` (Windows) or `tools/setup-voices.sh` (Mac) downloads it, about 10 GB.
 - The real save is `mahalle.save` in localStorage. Never touch it: test on `/?debug`, which uses `mahalle.debug`.
 - Real places come from photos or OpenStreetMap. Say in a comment and in the README when something is estimated or invented.
-- Names in the story: the player is Melih, the hostile AI is ZİFİR.
+- Names in the story: the player is Melih unless they typed another name, the hostile AI is ZİFİR.
 
 ## Working with the owner
 - They write in Turkish: answer in Turkish, in plain words. They play the game and do not read the code.
 - This repository (`mericmert/mahalle`) is public: commit no secrets, home folder paths, e-mail addresses or private facts about people. The public page <https://mericmert.github.io/mhl-oyun/> comes from the public repository `mericmert/mhl-oyun`,
-  whose only content is the one-file build as `index.html`. Real people appear in the game by name and likeness, so update
+  whose only content is the build as `index.html` with its voices in `sesler-1.txt` and `sesler-2.txt` (`make-single.mjs --parts`). Real people appear in the game by name and likeness, so update
   that page only when the owner asks for it: run `make-single.mjs`, open the file at a phone's and a computer's size,
   search it for home folder paths and e-mail addresses, then commit it there.
 - Photos of real people are only looked at, never put into the project.
@@ -25,7 +25,7 @@ Players read `README.md`; it also lists which places are real, estimated or inve
 ```bash
 npm start                # http://localhost:5178, add /?debug for tests
 npm run phone            # http://<this Mac's Wi-Fi address>:5179 for phones on the same network, game files only
-node tools/make-single.mjs   # one HTML file without a server, next to this folder; needs a Mac and esbuild ($ESBUILD, or a copy in npm's cache: ask, then `npx esbuild --version`)
+node tools/make-single.mjs   # one HTML file without a server, next to this folder; needs a Mac, or Windows with the voice model (run it through a short path, `subst S:`), and esbuild ($ESBUILD, on Windows ../ses-modeli/esbuild/package/esbuild.exe, or a copy in npm's cache: ask, then `npx esbuild --version`)
 npm test                 # game rules, saves, links between files; under 2 seconds
 ```
 Bots run in the browser on `/?debug`, for example `(await import('/tests/people.js')).people()`:
@@ -35,7 +35,8 @@ Bots run in the browser on `/?debug`, for example `(await import('/tests/people.
 | `fuzz.js` | careless player: random keys, menus, places. Run after any change to input, panels or movement |
 | `playthrough.js` | the story from start to end, on `/?debug&fresh` |
 | `people.js`, `drive.js`, `desk.js` | talks, queue, whole menu, `dogs()`, `friends()`; car, petrol, car park, drift; every chair, laptop, coding |
-| `crew.js` | `ceyda()`: every topic; `crew(minutes)`: cups, ashtrays, the question at your table, nobody in the furniture |
+| `garage.js` | `garage(runs, seed)`: reckless driving and walking in the car park; every number but `runs` must be 0 |
+| `crew.js` | `ceyda()`: every topic; `host(minutes)`: her rounds, and that she comes to you; `crew(minutes)`: cups, ashtrays, the question at your table, nobody in the furniture |
 | `operation.js` | `operation()`, `sites()`, `devices()`, `simit()`, `lap()`, `drift()`, `flat()`, `indoorsFuzz()` (random keys at home); `solve.js` plays any hacking screen |
 | `traffic.js` | `lights()`: who crosses on which colour; `taxis()`: people get in and out; `park()` lines up the service vehicles |
 | `mallBot.js` | `mall()` tries every counter, seat, screen, escalator and the lift; `mallFuzz(seconds, seed)` random keys on all floors. `mallView.js`: `enter()`, `look(from, to, fov)` in the mall's own metres for pictures |
@@ -66,6 +67,7 @@ On `/?debug`, `window.__game` has every part of the running game. `__game.step(s
 | Shop, panels O and K | `src/game/market.js`, `src/ui/menus.js` |
 | Your flat (on R1) | `src/world/flat.js` (place, spots, seats, shop items), `flatRooms.js` (rooms, furniture, TV), `src/game/home.js` (what E does; once a day via `s.care`) |
 | Residence garden | `src/data/grounds.js` (layout), `src/world/grounds.js` (models), `src/core/outline.js` (outlines), `flatShapes.js` (ground shapes) |
+| The player's four looks | `src/actors/heroLook.js` (state `hero`: `woman`, `blonde`), `become()` in `player.js`, buttons in `title()` in `menus.js`, `showPlayer()` in `followCamera.js`. Leave the dark-haired man as he is. The woman must not look like Ceyda (the owner asked): her ponytail is `tiedHair` in `hair.js`, switched on by `tied` in `heroHead.js`. Always ask `player.h`: it changes |
 | How people walk and run | `src/actors/gait.js` (legs and arms, pure maths), `animate()` in `src/actors/humanoid.js` (torso, other poses) |
 | Dogs | `DOGS` in `src/data/places.js` (who, where), `src/actors/dogs.js` (model, walking, lead), `petDog` in `director.js` |
 | Lamps, bunting, flower boxes | `src/world/revival.js` |
@@ -79,7 +81,7 @@ On `/?debug`, `window.__game` has every part of the running game. `__game.step(s
 | Places, zones, robots, costs | `src/data/places.js`, `src/data/takeover.js` |
 | Café layout: walls, floors, seats, doors | `src/world/cafeMap.js`; models in `schutz.js` (shopfront, counter room), `terrace.js` (smoking terrace, inner door), `workinn.js`; pictures in `cafeSigns.js` |
 | Aleyna, Meriç, Mehmet and Koda | `src/actors/friends.js` (looks, tables, gestures; face options in `heroHead.js`, polo shirt in `body.js`), `hair.js` (long and swept hair), `poodle.js` (curly coat); seats `FRIENDS` in `cafeMap.js`; lines in `dialogue.js`. Real people: keep their lines friendly and inside the game's story, state nothing about their lives |
-| Ceyda, who runs the café | `src/actors/ceyda.js` (looks), place `HOST` in `cafeMap.js`, lines `PEOPLE.ceyda`. A real person too: same rule |
+| Ceyda, who runs the café | `src/actors/ceydaLook.js` (looks; cheekbones, jaw and make-up are `glam` in `heroHead.js`, her slim body is `fitted` and the zip-up top `zip` in `body.js`, used by nobody else; `fitted` and part of `glam` also by the female player), `ceyda.js` (rounds of the tables, goodbyes, coming to you), place `HOST` in `cafeMap.js`; lines `PEOPLE.ceyda`, `PEOPLE.visit`, `ROUNDS`, `VISITS` in `dialogue.js`, each guest's answer `well` in `people.js`; `idle()` and `talkToCeyda()` in `director.js`. A real person too: same rule |
 | Workers who clear tables | `src/actors/crew.js` (each job is a generator), `CREW` in `people.js`, their question to you: `finished()` and `answer()` in `director.js` |
 | Empty cups and ashtrays | `src/world/service.js`; a chair's empty cup is `chair.cup` |
 | Café guests: queue, seats, smoking | `src/actors/guests.js`, `src/actors/smoke.js` (puffs); the cigarette is a held item in `src/actors/treats.js`, for guests only |
@@ -110,10 +112,11 @@ On `/?debug`, `window.__game` has every part of the running game. `__game.step(s
 - Ground layers lie millimetres apart and are kept in order with `polygonOffset`. Anything thin on top needs a stronger one.
 - `settle()` cuts large still models into tiles so that unseen parts are skipped. Add new large models to `still` in `stage.js`.
 - Colliders on a roof need `from` (the height of their underside) in `addPolygon`, or they push people out of the rooms below.
+- Without `from` a collider reaches all the way down, as walls in the car park (y -3.25) need. With a default of 0 every wall down there was switched off, and cars that hit the lift came out at street level.
 - `Rescue` moves a stuck player back. The fuzz bot counts each rescue as a bug: fix the collider, not the rescue.
 - From the street to the till there are two doors. The bots' 1 m grid cannot see the inner one: `path()` in `playthrough.js` crosses it in a straight line.
 - `schutz.root` is cut up by `settle()`, so nothing in it can move. Cups and ashtrays that come and go are instances in `service.js`.
-- Ceyda needs her collider before `new Cafe`: the guests' walking grid is made once, in its constructor. The workers use the same grid.
+- Ceyda needs her collider before `new Cafe`: the guests' walking grid is made once, in its constructor. The workers use the same grid. `join()` takes the collider away afterwards, because she walks.
 - Bench seats have a `step`, the gap between tables through which guests and the player get in and out.
 - `robots.list` holds the robots that are out, `robots.all` also the six reserves that only operations wake.
 - The flat is at y 99.5 above R1 (its outer shell, `homes.shell`, hides while you are in): checks on height or on `indoors()` must ask `director.home.in` first.
@@ -125,7 +128,8 @@ On `/?debug`, `window.__game` has every part of the running game. `__game.step(s
 - `npm run phone` hands out only what `GAME` in `server.mjs` lists: add a new top-level game file there, or phones get a 404.
 - Adding or removing a light, or `light.visible`, recompiles every shader. The flat borrows the entrance lamp (`stage.light`).
 - Left out on purpose: streaks that reset, random boxes, waiting timers, reminders.
-- New or changed spoken lines are silent until `node tools/make-voices.mjs` has recorded them.
+- Lines pass through `named(line, handle, woman)`, which puts in the player's name and turns abi into abla; `Voice.file()` finds the recording with the name, or the one without. Write the name as `{ad}` so that the line still works when it is left out.
+- New or changed spoken lines are silent until `node tools/make-voices.mjs` has recorded them (on Windows `tools\voices.ps1`, which also shortens the path). A new character needs a voice in `tools/voices.json`: an invented one, never a copy of a real person's.
 - Bots need a fresh debug save: open `/?debug&fresh`.
 - `playthrough()` keeps the page busy for half a minute or more (longer while the Mac is loaded), so calls into the page time out meanwhile. It is not stuck: read `window.BOT_LOG`, or its console lines.
 - Measure speed on mains power: below about 20% battery the same scene takes twice as long.

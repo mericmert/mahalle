@@ -4,3 +4,5 @@ node_modules/
 .claude/settings.local.json
 ses-modeli/
 *.part
+assets/voice/names/
+__pycache__/

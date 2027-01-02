@@ -3,7 +3,7 @@ import { part, fuse, ball } from '../core/geo.js';
 import { rng } from '../core/mathx.js';
 import { fit, once } from '../core/device.js';
 import { mesh, ellipsoid, smin, smax, limb } from '../core/sdf.js';
-import { wavyCap, sweptTop } from './hair.js';
+import { wavyCap, sweptTop, tiedHair, TIE } from './hair.js';
 
 /**
  * The main character's head, MODELLED IN CODE after a portrait the player chose.
@@ -123,7 +123,7 @@ function relief(x, y) {
     ridge = step(0.066, 0.074, y) * step(0.142, 0.112, y),
     t = Math.min(1, Math.max(0, (0.125 - y) / 0.05));
   const f = HEAD.soft;
-  let z = ridge * (0.006 + 0.0165 * t ** 1.3) * (1 - 0.18 * f) * Math.exp(-((x / ((0.0085 + 0.0045 * t) * (1 - 0.16 * f))) ** 2));
+  let z = ridge * (0.006 + 0.0165 * t ** 1.3) * (1 - 0.18 * f) * Math.exp(-((x / ((0.0085 + 0.0045 * t) * (1 - 0.16 * f) * (1 - 0.14 * HEAD.glam))) ** 2));
   z += 0.0075 * (1 - 0.35 * f) * bump(ax, y, 0.0155, 0.0725, 0.0065, 0.0065) + 0.004 * bump(x, y, 0, 0.078, 0.012, 0.009);
   z -= 0.0085 * bump(ax, y, 0.032, 0.116, 0.017, 0.012);
   z += 0.0045 * bump(ax, y, 0.0375, 0.112, 0.012, 0.008);
@@ -132,7 +132,7 @@ function relief(x, y) {
     0.0048 * bump(x, y, 0, 0.0485, 0.02, 0.0042) -
     0.003 * bump(x, y, 0, 0.0435, 0.026, 0.0016) +
     0.0055 * bump(x, y, 0, 0.0385, 0.017, 0.0045) -
-    0.0025 * bump(x, y, 0, 0.0285, 0.016, 0.005);
+    0.0025 * (1 - 0.5 * HEAD.glam) * bump(x, y, 0, 0.0285, 0.016, 0.005);
   if (HEAD.lined) {
     // fuller cheeks with a fold from the nose to the corner of the mouth, and bags under the eyes
     z +=
@@ -141,7 +141,9 @@ function relief(x, y) {
     z -= HEAD.lined * 0.0034 * Math.exp(-(((ax - foldAt(y)) / 0.0032) ** 2)) * step(0.032, 0.042, y) * step(0.08, 0.07, y);
     z += HEAD.lined * 0.004 * bump(x, y, 0, -0.012, 0.045, 0.012);
   }
-  return z + (0.0045 + 0.002 * f) * bump(x, y, 0, 0.004, 0.022 - 0.008 * f, 0.014);
+  if (HEAD.glam)
+    z += HEAD.glam * (0.0026 * bump(ax, y, 0.052, 0.093, 0.016, 0.01) - 0.0016 * bump(ax, y, 0.046, 0.055, 0.018, 0.022)); // cheekbones
+  return z + (0.0045 + 0.002 * f) * (1 - 0.5 * HEAD.glam) * bump(x, y, 0, 0.004, 0.022 - 0.008 * f + 0.005 * HEAD.glam, 0.014);
 }
 
 /** The fold beside nose and mouth: how far from the middle at height y. */
@@ -223,7 +225,7 @@ function paintSkin(g) {
   }
   glow(0, 0.17, 0.06, 'rgba(236,178,136,1)', 0.45);
   for (const s of [-1, 1]) {
-    glow(s * 0.05, 0.085, 0.032, 'rgba(214,132,112,1)', 0.38);
+    glow(s * 0.05, 0.085, 0.032, 'rgba(214,132,112,1)', 0.38 * (1 - 0.7 * HEAD.glam));
     glow(s * 0.034, 0.117, 0.022, 'rgba(120,62,48,1)', 0.34);
     glow(s * 0.0165, 0.07, 0.008, 'rgba(130,64,50,1)', 0.35);
     glow(s * 0.0155, 0.1, 0.012, 'rgba(150,84,62,1)', 0.22);
@@ -236,7 +238,7 @@ function paintSkin(g) {
       const d = beard(x, y);
       if (d > 0.02) {
         const [u, v] = at(x, y);
-        g.fillStyle = `rgba(38,26,22,${(d * (HEAD.shaved ? 0.4 : 0.3)).toFixed(3)})`;
+        g.fillStyle = `rgba(${HEAD.fair ? '132,92,54' : '38,26,22'},${(d * (HEAD.shaved ? 0.4 : 0.3)).toFixed(3)})`;
         g.beginPath();
         g.arc(u, v, 3.6, 0, 7);
         g.fill();
@@ -251,7 +253,7 @@ function paintSkin(g) {
     const [u, v] = at(x, y),
       l = 6 + r() * 9,
       a = Math.PI / 2 - Math.sign(x) * (0.15 + Math.abs(x) * 5) + (r() - 0.5) * 0.7;
-    g.strokeStyle = `rgba(20,14,12,${(0.4 + r() * 0.45).toFixed(2)})`;
+    g.strokeStyle = `rgba(${HEAD.fair ? ['118,80,44', '150,108,62'][i % 2] : '20,14,12'},${(0.4 + r() * 0.45).toFixed(2)})`;
     g.lineWidth = 1 + r() * 1.1;
     g.beginPath();
     g.moveTo(u, v);
@@ -259,7 +261,7 @@ function paintSkin(g) {
     g.stroke();
   }
   // Mouth: closed; `smile` lifts and widens its corners.
-  const mx = 0.0275 + 0.0035 * HEAD.smile,
+  const mx = 0.0275 + 0.0035 * HEAD.smile + 0.0015 * HEAD.glam,
     my = 0.0422 + 0.006 * HEAD.smile;
   const upper = curve([
       [-mx, my],
@@ -297,6 +299,17 @@ function paintSkin(g) {
   path(mid);
   g.stroke();
   glow(0, 0.0385, 0.009, 'rgba(232,170,154,1)', 0.25);
+  if (HEAD.glam) {
+    // A gloss on the lower lip, light on the bridge of the nose and on the cheekbones
+    for (const s of [-1, 1]) {
+      glow(s * 0.006, 0.0392, 0.0055, 'rgba(255,222,214,1)', 0.4 * HEAD.glam);
+      glow(s * 0.053, 0.1, 0.014, 'rgba(255,226,206,1)', 0.34 * HEAD.glam);
+      glow(s * 0.064, 0.09, 0.016, 'rgba(214,116,100,1)', 0.16 * HEAD.glam);
+      // the shade below the cheekbone and along the jaw
+      for (const [x, y, rad, a] of [[0.078, 0.07, 0.03, 0.16], [0.064, 0.056, 0.03, 0.12], [0.07, 0.006, 0.024, 0.16], [0.045, -0.01, 0.022, 0.16]]) glow(s * x, y, rad, 'rgba(128,72,52,1)', a * HEAD.glam); // prettier-ignore
+    }
+    for (const y of [0.088, 0.096, 0.104]) glow(0, y, 0.0065, 'rgba(255,232,214,1)', 0.22 * HEAD.glam);
+  }
   for (const s of [-1, 1]) {
     // Nostrils
     g.fillStyle = 'rgba(70,30,24,.85)';
@@ -321,16 +334,22 @@ function paintSkin(g) {
         [s * (E + 0.006), 0.1064],
         [s * (E + 0.0172), 0.1115],
       ]),
-      wide = [1 + 0.06 * HEAD.soft, 1 + 0.2 * HEAD.soft];
+      wide = [(1 + 0.06 * HEAD.soft) * (1 + 0.1 * HEAD.glam), (1 + 0.2 * HEAD.soft) * (1 + 0.16 * HEAD.glam)];
     for (const l of [top, low]) full(l, s * E, 0.1115, ...wide);
     const eye = [...top, ...[...low].reverse()];
+    if (HEAD.glam) {
+      // Eye shadow: soft brown that fades towards the brow, a little stronger outside
+      for (const [dx, dy, rad, a] of [[0.004, 0.0045, 0.014, 0.5], [0.0125, 0.0045, 0.01, 0.42], [-0.006, 0.004, 0.009, 0.28]]) // prettier-ignore
+        glow(s * (E + dx), 0.1145 + dy, rad, 'rgba(128,70,56,1)', a * HEAD.glam);
+      glow(s * (E + 0.004), 0.1285, 0.009, 'rgba(255,226,204,1)', 0.35 * HEAD.glam);
+    }
     g.save();
     path(eye);
     g.fillStyle = '#e6dcd5';
     g.fill();
     g.clip();
     const [u, v] = at(s * E, 0.1126),
-      R = (0.0067 + 0.0006 * HEAD.soft) * PX,
+      R = (0.0067 + 0.0006 * HEAD.soft + 0.0009 * HEAD.glam) * PX,
       q = g.createRadialGradient(u, v, R * 0.2, u, v, R);
     HEAD.iris.forEach((c, i) => q.addColorStop([0, 0.55, 1][i], c));
     g.fillStyle = q;
@@ -354,6 +373,22 @@ function paintSkin(g) {
     g.lineWidth = 5.5 + HEAD.lash;
     path(top);
     g.stroke();
+    if (HEAD.glam) {
+      // Lashes that fan out from the upper lid, longest at the outer corner
+      for (let k = 0; k < 26; k++) {
+        const t = 0.12 + (0.88 * k) / 25,
+          [x, y] = top[Math.round(t * (top.length - 1))],
+          [lu, lv] = at(x, y),
+          l = (7 + 15 * t * t) * HEAD.glam,
+          a = -Math.PI / 2 + s * (-0.5 + 1.35 * t);
+        g.strokeStyle = 'rgba(16,10,9,.9)';
+        g.lineWidth = 2;
+        g.beginPath();
+        g.moveTo(lu, lv);
+        g.quadraticCurveTo(lu + Math.cos(a) * l * 0.6, lv + Math.sin(a) * l * 0.45, lu + Math.cos(a) * l, lv + Math.sin(a) * l);
+        g.stroke();
+      }
+    }
     g.strokeStyle = 'rgba(110,56,46,.75)';
     g.lineWidth = 2.5;
     path(low);
@@ -367,10 +402,10 @@ function paintSkin(g) {
         [
           [s * 0.0215, 0.1318],
           [s * 0.034, 0.1345],
-          [s * 0.049, 0.136],
+          [s * 0.049, 0.136 + 0.002 * HEAD.glam],
           [s * 0.061, 0.1328],
           [s * 0.0705, 0.1275],
-        ],
+        ].map(([x, y]) => [x, 0.1318 + (y - 0.1318) * HEAD.arch]),
         30,
       ),
       thick = (t) => 0.0053 * HEAD.brow * step(-0.12, 0.14, t) * (1 - 0.85 * step(0.4, 1, t));
@@ -382,7 +417,7 @@ function paintSkin(g) {
         a = Math.atan2(-(y2 - y), x2 - x) - s * (0.55 * (1 - t)) * (r() * 1.2),
         [bu, bv] = at(x, y + (r() * 2 - 1) * thick(t)),
         l = 9 + r() * 9;
-      g.strokeStyle = `rgba(18,12,10,${(0.5 + r() * 0.45).toFixed(2)})`;
+      g.strokeStyle = `rgba(${HEAD.browTone},${(0.5 + r() * 0.45).toFixed(2)})`;
       g.lineWidth = 1.3 + r() * 1.1;
       g.beginPath();
       g.moveTo(bu, bv);
@@ -396,6 +431,20 @@ function paintSkin(g) {
     g.beginPath();
     g.arc(u, v, 3.4, 0, 7);
     g.fill();
+  }
+  if (HEAD.freckles) {
+    // over the nose and the upper cheeks, fewer towards the sides
+    const q = rng(67);
+    for (let i = 0; i < 260; i++) {
+      const x = (q() * 2 - 1) * 0.062,
+        y = 0.088 + (q() - 0.5) * 0.034 - Math.abs(x) * 0.08;
+      if (q() > 1 - Math.abs(x) * 11) continue;
+      const [u, v] = at(x, y);
+      g.fillStyle = `rgba(132,74,46,${(HEAD.freckles * (0.16 + q() * 0.3)).toFixed(2)})`;
+      g.beginPath();
+      g.arc(u, v, 1.4 + q() * 1.9, 0, 7);
+      g.fill();
+    }
   }
   if (HEAD.lined) {
     const line = (pts, w, a, c = '92,46,34') => {
@@ -442,7 +491,7 @@ function paintSkin(g) {
       l = 10 + r() * 16;
     g.strokeStyle = HEAD.grey
       ? `rgba(${['58,54,52', '128,124,120', '92,87,83', '176,172,167'][i % 4]},${(0.4 + r() * 0.4).toFixed(2)})`
-      : `rgba(22,16,14,${(0.55 + r() * 0.4).toFixed(2)})`;
+      : `rgba(${HEAD.fair ? ['150,110,62', '118,82,44', '182,142,88'][i % 3] : '22,16,14'},${(0.55 + r() * 0.4).toFixed(2)})`;
     g.lineWidth = 2 + r() * 2;
     g.beginPath();
     g.moveTo(u, v);
@@ -463,7 +512,9 @@ function paintHair(g) {
     g.strokeStyle = (
       HEAD.grey
         ? ['rgba(196,192,186,.4)', 'rgba(44,41,40,.5)', 'rgba(120,115,111,.5)']
-        : ['rgba(70,54,46,.32)', 'rgba(6,4,4,.5)', 'rgba(46,35,30,.5)']
+        : HEAD.fair
+          ? ['rgba(226,190,132,.34)', 'rgba(104,72,38,.42)', 'rgba(186,146,92,.45)']
+          : ['rgba(70,54,46,.32)', 'rgba(6,4,4,.5)', 'rgba(46,35,30,.5)']
     )[i % 3];
     g.lineWidth = 1.5 + r() * 2.5;
     g.beginPath();
@@ -507,7 +558,13 @@ export function heroHead(opts = {}) {
     recede: 0, // 1: high forehead
     lined: 0, // 1: folds and wrinkles of someone around sixty
     grey: false,
+    fair: false, // blond: lighter strands, brows and beard
     shaved: false, // only the shade of a beard, no hairs
+    arch: 1, // of the brows; below 1 they are straighter
+    glam: 0, // 1: made up: larger eyes with lashes and shadow, cheekbones, a narrower jaw
+    browTone: '18,12,10',
+    freckles: 0, // 1: clearly seen
+    tied: null, // colour of the band: hair in a ponytail with a fringe, and small gold earrings
     soft: 0, // 1: narrower jaw and chin, smaller nose, fuller lips, larger eyes
     ...opts,
   };
@@ -521,8 +578,16 @@ export function heroHead(opts = {}) {
       r = ring(y);
     for (const [x, z, s] of r.pts) {
       const f = z > 0.03 ? relief(x, y) * step(0.03, 0.055, z) : 0;
-      const jaw = 1 - 0.17 * HEAD.soft * step(0.085, 0, y) - 0.03 * HEAD.soft;
-      pos.push(x * (1 + f * 0.6) * jaw, y, z + f + (z > 0 ? 0.0012 * beard(x, y) : 0));
+      const jaw = 1 - (0.17 * HEAD.soft + 0.06 * HEAD.glam) * step(0.09, 0, y) - 0.17 * HEAD.glam * step(0.055, -0.02, y) - 0.03 * HEAD.soft;
+      const a = Math.abs(s),
+        bone = HEAD.glam * bump(a, y, 0.072, 0.097, 0.02, 0.011),
+        hollow = HEAD.glam * bump(a, y, 0.066, 0.042, 0.03, 0.032),
+        edge = HEAD.glam * bump(a, y, 0.082, 0.016, 0.022, 0.009);
+      pos.push(
+        x * (1 + f * 0.6) * jaw * (1 + 0.03 * bone - 0.09 * hollow + 0.012 * edge),
+        y + 0.0085 * HEAD.glam * step(0.036, -0.02, y), // a shorter chin
+        z + f + 0.0024 * bone - 0.004 * hollow + (z > 0 ? 0.0012 * beard(x, y) : 0),
+      );
       uv.push(0.5 + (s * PX) / W, ((y - VY) * PX) / H);
       arc.push(s);
     }
@@ -626,9 +691,9 @@ export function heroHead(opts = {}) {
       root.add(q);
     };
   add(skull, new THREE.MeshStandardMaterial({ map: canvas(paintSkin), roughness: 0.66 }));
-  if (!HEAD.scarf && !HEAD.waves)
+  if (!HEAD.scarf && !HEAD.waves && HEAD.tied === null)
     add(shell, new THREE.MeshStandardMaterial({ map: canvas(paintHair), roughness: 0.58, side: THREE.DoubleSide }));
-  if (locks.length && HEAD.crop === 1 && !HEAD.scarf && !HEAD.waves && !HEAD.swept)
+  if (locks.length && HEAD.crop === 1 && !HEAD.scarf && !HEAD.waves && !HEAD.swept && HEAD.tied === null)
     add(fuse(locks), new THREE.MeshStandardMaterial({ vertexColors: true, color: 0xb4b4b4, roughness: 0.6 }));
   if (HEAD.swept) add(sweptTop(HEAD.hair), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.55 }));
   if (!HEAD.scarf && !HEAD.waves) add(fuse(ears), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.7 }));
@@ -636,6 +701,13 @@ export function heroHead(opts = {}) {
     add(longHair(), new THREE.MeshStandardMaterial({ color: new THREE.Color(HEAD.hair).multiplyScalar(1.5), roughness: 0.5 }));
   if (HEAD.waves)
     add(wavyCap(HEAD.hair, HEAD.tips, HEAD.comb), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.5 }));
+  if (HEAD.tied !== null) {
+    add(tiedHair(HEAD.hair, HEAD.tips), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.48 }));
+    const band = new THREE.TorusGeometry(0.0165, 0.0075, 10, 24).rotateX(0.78).translate(TIE[0], TIE[1] + 0.008, TIE[2] - 0.008);
+    add(band, new THREE.MeshStandardMaterial({ color: HEAD.tied, roughness: 0.85 }));
+    const rings = [-1, 1].map((s) => part(new THREE.TorusGeometry(0.0075, 0.0011, 8, 24), 0xe0b860, { p: [s * 0.0925, 0.06, -0.001], r: [0, Math.PI / 2 - s * 0.3, 0] })); // prettier-ignore
+    add(fuse(rings), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.3, metalness: 0.8 }));
+  }
   if (HEAD.scarf) add(scarfGeo(), new THREE.MeshStandardMaterial({ color: HEAD.scarf, roughness: 0.85 }));
   root.scale.set(...HEAD.shape);
   return root;

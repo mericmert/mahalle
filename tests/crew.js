@@ -7,7 +7,7 @@ const tick = (ms = 25) => new Promise((r) => setTimeout(r, ms));
 function setup() {
   const g = window.__game,
     log = [];
-  if (g.mode === 'title') document.querySelector('.titlebox button').click();
+  if (g.mode === 'title') document.querySelector('.titlebox .acts button').click();
   g.voice.instant = true;
   return {
     g,
@@ -25,7 +25,7 @@ export async function ceyda() {
     q = d.ceyda;
   g.player.teleport(q.x + Math.sin(q.yaw) * 1.2, q.z + Math.cos(q.yaw) * 1.2, q.yaw + Math.PI);
   g.step(0.2);
-  check('prompt', d.near?.text() === 'Ceyda’yla konuş', d.near?.text());
+  check('prompt', d.near?.text() === 'Ceyda (Müdür): konuş', d.near?.text());
   for (const t of PEOPLE.ceyda.topics) {
     d.chat.open('ceyda', { voice: 'ceyda', h: q.h, at: q });
     await tick();
@@ -37,6 +37,83 @@ export async function ceyda() {
     g.step(0.1);
   }
   return log;
+}
+/** Ceyda on her rounds for some minutes: whom she talks to, and whether she comes to the player, seated and standing. */
+export async function host(minutes = 8) {
+  const { g, d, log, check } = setup(),
+    { ceyda: q, cafe } = d,
+    bad = [],
+    said = [],
+    speak = cafe.speak;
+  cafe.speak = function (who, text, at, name, ...more) {
+    if (who === 'ceyda' || at.with === q) said.push(`${name}: ${text}`);
+    return speak.call(this, who, text, at, name, ...more);
+  };
+  let was = { x: q.x, z: q.z },
+    homes = 0,
+    home = true;
+  const run = async (s, until = () => false) => {
+    was = { x: q.x, z: q.z };
+    for (let t = 0; t < s; t += 0.05) {
+      g.step(0.05, 0.05, false);
+      if (!q.atHome && d.world.blocked(q.x, q.z, 0.12, 0.4)) bad.push(['in the furniture', +q.x.toFixed(2), +q.z.toFixed(2)]);
+      if (Math.hypot(q.x - was.x, q.z - was.z) > 0.2) bad.push(['jumped', +q.x.toFixed(2), +q.z.toFixed(2)]);
+      was = { x: q.x, z: q.z };
+      if (q.atHome && !home) homes++;
+      home = q.atHome;
+      if (until()) return true;
+      if (Math.round(t * 20) % 200 === 0) await tick(0);
+    }
+    return false;
+  };
+  try {
+    g.player.teleport(q.x + 3, q.z - 1, 0);
+    d.ceyda.guest = () => null; // first without the player
+    await run(minutes * 60);
+    check('visits', q.last.size >= minutes, q.last.size);
+    check('goes back to her place', homes > 1, homes);
+    check('says goodbye', said.some((t) => /bekleriz|buyurun|bakın!/.test(t)), said.length);
+    d.ceyda.guest = () => d.idle();
+    for (const [where, smoke, work] of [
+      ['standing', null],
+      ['inside', false, false],
+      ['terrace', true, false],
+      ['work area', false, true],
+    ]) {
+      const seat = smoke === null ? null : d.cafe.chairs.find((k) => !k.by && !k.cup && !k.crew && k.smoke === smoke && k.work === work);
+      if (seat) {
+        g.player.teleport(seat.x, seat.z, 0);
+        d.desk.sit(seat);
+      } else g.player.teleport(q.x + 2.5, q.z + 3, 0);
+      for (const answer of ['İyiyim, sağ ol. Sen nasılsın?', null]) {
+        q.next = 0;
+        check(`${where}: she comes`, await run(120, () => !!q.asking));
+        const far = Math.hypot(q.x - g.player.pos.x, q.z - g.player.pos.z);
+        check(`${where}: stands beside you`, far > 0.5 && far < 1.7, far.toFixed(2));
+        g.step(0.1);
+        check(`${where}: prompt`, d.near?.text() === 'Ceyda (Müdür): cevap ver', d.near?.text());
+        if (answer) {
+          d.near.act();
+          await tick();
+          d.chat.said(answer);
+          await tick();
+          await tick();
+          check(`${where}: talking`, g.ui.kind === 'talk');
+          d.chat.said('Sonra konuşuruz Ceyda.');
+          await tick();
+          await tick();
+        }
+        check(`${where}: lets you be`, await run(25, () => !q.ask) && g.ui.kind !== 'talk' && (!seat || d.desk.chair === seat));
+      }
+      if (seat) d.desk.stand();
+      g.step(0.5);
+    }
+  } finally {
+    cafe.speak = speak;
+    d.ceyda.guest = () => d.idle();
+  }
+  check('not in the furniture, no jumps', !bad.length, JSON.stringify(bad.slice(0, 8)) + bad.length);
+  return { visits: q.last.size, homes, said: said.slice(0, 24), log };
 }
 /** Watches the workers for some minutes, then drinks up at a table and answers them both ways. */
 export async function crew(minutes = 5) {

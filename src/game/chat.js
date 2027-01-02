@@ -19,7 +19,7 @@ export class Chat {
   /** A recorded line with its subtitle. */
   line(id) {
     const [who, voice, raw, secs] = LINES[id],
-      text = named(raw, this.d.s.handle);
+      text = named(raw, this.d.s.handle, this.d.s.hero.woman);
     this.d.ui.say(who, text, secs);
     this.d.voice.say([[voice, text]]);
   }
@@ -48,7 +48,7 @@ export class Chat {
       o.end?.();
     };
     const speak = (me, out, then) => {
-      const lines = [...(me ? [['hero', me]] : []), ...out.map((l) => [o.voice, named(l, s.handle)])];
+      const lines = [...(me ? [[s.hero.woman ? 'heroine' : 'hero', me]] : []), ...out.map((l) => [o.voice, named(l, s.handle, s.hero.woman)])];
       job = then ?? null;
       d.voice
         .say(lines, (i) => {
@@ -111,7 +111,7 @@ export class Chat {
     const face = Math.atan2(o.at.x - d.p.pos.x, o.at.z - d.p.pos.z),
       first = o.hello ? [o.hello] : t.open().lines;
     v.options(t.options);
-    if (o.asked) v.line(them, named(first[0], s.handle), false);
+    if (o.asked) v.line(them, named(first[0], s.handle, s.hero.woman), false);
     else speak(null, first);
     d.audio.click();
     d.activity = (dt) => {

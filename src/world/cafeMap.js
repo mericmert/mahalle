@@ -83,12 +83,14 @@ export const SEATS = [
   { ...at(-3.4, -7.1, Math.PI), y: 0.13 },
 ];
 
-/** The player's people: always at the table between the door and the city pictures. y: height of their feet. */
+/** The player's people, between the door and the city pictures: Meriç opposite Mehmet, Aleyna alone with Koda. y: height of their feet. */
 export const FRIENDS = {
   aleyna: { ...at(-4.2, -5.72, 0), y: FLOOR + 0.045, top: 0.82 },
-  meric: { ...at(-4.2, -4.28, Math.PI), y: FLOOR + 0.045, top: 0.82 },
-  mehmet: { ...at(-1.7, -5.32, 0), y: FLOOR + 0.045, top: 0.82 }, // the next table; the chair opposite stays free
+  meric: { ...at(-1.7, -3.88, Math.PI), y: FLOOR + 0.045, top: 0.82 },
+  mehmet: { ...at(-1.7, -5.32, 0), y: FLOOR + 0.045, top: 0.82 },
 };
+/** The table where no guest joins: the chair opposite Aleyna is for the player. */
+const ALONE = [-4.2, -5.0];
 
 // Tables. `size` is [along x, along z]; seats are [x, z, facing] and are also what gets drawn as a chair.
 const pair = ([x, z], gap, alongX) =>
@@ -170,7 +172,7 @@ export const TABLES = {
 };
 /**
  * Every chair someone can sit on. lx, lz: local; x, z, yaw: world; floor; sit: height of someone's feet when seated;
- * top: height of its table; table: its entry in TABLES; cup, tag: see service.js; work: has a socket; smoke: on the terrace; step: for the bench, the way in between the tables.
+ * kept: guests leave it free; top: height of its table; table: its entry in TABLES; cup, tag: see service.js; work: has a socket; smoke: on the terrace; step: for the bench, the way in between the tables.
  */
 export const CHAIRS = Object.entries(TABLES).flatMap(([kind, list]) =>
   list.flatMap((t) =>
@@ -186,6 +188,7 @@ export const CHAIRS = Object.entries(TABLES).flatMap(([kind, list]) =>
         sit: kind === 'work' ? WORK_FLOOR + 0.075 : kind === 'bar' ? BAR_SIT : FLOOR + 0.045,
         top: t.top,
         work: kind === 'work',
+        kept: kind === 'mural' && t.p[0] === ALONE[0] && t.p[1] === ALONE[1],
         smoke: kind === 'bench' || kind === 'terrace',
         step: kind === 'bench' && lz < 1 ? at(lx - 0.85, lz + 0.72, 0) : null,
         table: t,

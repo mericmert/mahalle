@@ -4,7 +4,7 @@ export async function smooth(seconds = 6, hold = 1) {
     p = g.player,
     out = {};
   document.querySelector('#view').requestPointerLock = () => {};
-  if (g.mode === 'title') document.querySelector('.titlebox button').click();
+  if (g.mode === 'title') document.querySelector('.titlebox .acts button').click();
   if (hold) g.hold(hold);
   const run = async (tick) => {
     const t = [];

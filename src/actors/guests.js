@@ -3,7 +3,7 @@ import { build } from './treats.js';
 import { Smoke } from './smoke.js';
 import { Laptop } from './laptop.js';
 import { Box3, Vector3 } from 'three';
-import { damp, dampAngle, rng } from '../core/mathx.js';
+import { clamp, damp, dampAngle, rng, wrapAngle } from '../core/mathx.js';
 import { toWorld, toLocal, floorAt, deskAt, TILL } from '../world/cafeMap.js';
 import { MENU, YES_SIR } from '../data/dialogue.js';
 import { GUESTS, OWNERS, introduce } from '../data/people.js';
@@ -218,7 +218,7 @@ export class Cafe {
     scene.add(h.root);
     this.maker = { h, lx: -17.4, goal: -17.4, v: 0, t: 0, yaw: 0 };
     // Some are already here when the game begins.
-    const room = this.chairs.filter((c) => !c.smoke),
+    const room = this.chairs.filter((c) => !c.smoke && !c.kept),
       terrace = this.chairs.filter((c) => c.smoke);
     this.list.slice(0, 11).forEach((g, i) => {
       const from = i % 2 ? terrace : room;
@@ -248,7 +248,7 @@ export class Cafe {
   /** A free chair: as often on the terrace as in all the rooms behind it. */
   free() {
     const out = this.r() < 0.5,
-      all = this.chairs.filter((c) => !c.by && !c.crew && c.smoke === out),
+      all = this.chairs.filter((c) => !c.by && !c.crew && !c.kept && c.smoke === out),
       clean = all.filter((c) => !c.cup),
       open = clean.length ? clean : all;
     return open[Math.floor(this.r() * open.length)] ?? null;
@@ -657,6 +657,10 @@ export class Cafe {
     r.position.set(g.x, g.state === 'sit' ? g.seat.sit : floorAt(g.x, g.z), g.z);
     r.rotation.y = g.yaw;
     g.h.animate(dt, g.state === 'sit' ? 0 : g.v, g.state === 'sit' ? 'sit' : 'walk');
+    // Look at whoever talks to them at the table (ceyda.js)
+    const to = g.with && g.state === 'sit' ? wrapAngle(Math.atan2(g.with.x - g.x, g.with.z - g.z) - g.yaw) : 0;
+    g.look = damp(g.look ?? 0, clamp(to, -1.05, 1.05), 5, dt);
+    if (Math.abs(g.look) > 0.01) g.h.head.rotation.y += g.look;
     if (g.cup) g.h.type(g.laptop.root);
   }
   closest(x, z, reach) {

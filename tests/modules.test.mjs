@@ -1,10 +1,11 @@
 // The browser only finds a wrong import when it loads the file, and then the whole game stays black. Find it here instead.
+import { fileURLToPath } from 'node:url';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 
-const root = new URL('../src/', import.meta.url).pathname.replaceAll('%20', ' ');
+const root = fileURLToPath(new URL('../src/', import.meta.url)).replaceAll('\\', '/');
 const files = fs.readdirSync(root, { recursive: true }).filter((f) => f.endsWith('.js'));
 const read = (f) => fs.readFileSync(f, 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
 

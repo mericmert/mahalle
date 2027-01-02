@@ -1,5 +1,6 @@
 import { PLACES } from '../data/places.js';
 import { PUMPS } from '../data/people.js';
+import { CEYDA } from '../data/dialogue.js';
 import { ZONES } from '../data/takeover.js';
 import { STORY } from './story.js';
 import { STREET } from './mall.js';
@@ -88,11 +89,16 @@ export function buildSpots(d) {
       act: () => d.chat.open(q.id, { voice: q.voice, h: q.h, at: q }),
     })),
     {
-      x: d.ceyda.x,
-      z: d.ceyda.z,
+      get x() {
+        return d.ceyda.x;
+      },
+      get z() {
+        return d.ceyda.z;
+      },
       r: 1.9,
-      text: () => 'Ceyda’yla konuş',
-      act: () => d.chat.open('ceyda', { voice: 'ceyda', h: d.ceyda.h, at: d.ceyda }),
+      ceyda: true,
+      text: () => `${CEYDA}: ${d.ceyda.asking ? 'cevap ver' : 'konuş'}`,
+      act: () => d.talkToCeyda(),
     },
     { ...PLACES.dock, r: 2.6, text: () => 'Scooter istasyonunu hackle', on: () => !s.scooter, act: () => d.hackDock() },
     {

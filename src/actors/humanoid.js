@@ -56,6 +56,7 @@ export class Humanoid {
       polo = false, // polo shirt and shorts, for a heavier figure
       neck, // radius of the neckline
       eyelet = false, // rows of small holes in the top
+      zip = false, // opens in front like a cardigan, with a pointed hem
       deck = false,
       denim = true,
       scale = 1,
@@ -103,6 +104,7 @@ export class Humanoid {
       fitted,
       eyelet,
       neck,
+      zip,
       pack,
       denim: denim && !skirt,
     });

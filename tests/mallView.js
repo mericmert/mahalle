@@ -6,7 +6,7 @@ export function enter() {
   const g = window.__game,
     t = performance.now();
   document.querySelector('#view').requestPointerLock = () => {};
-  document.querySelector('.titlebox button')?.click();
+  document.querySelector('.titlebox .acts button')?.click();
   g.mallInside.prepare(60000);
   const ms = Math.round(performance.now() - t);
   g.director.mall.enter();

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { Talk, norm, partOf } from '../src/game/talk.js';
 import { EVERYONE } from '../src/data/people.js';
-import { PEOPLE, MENU, VOICES, LINES, recordings, voiceKey } from '../src/data/dialogue.js';
+import { PEOPLE, MENU, VOICES, LINES, ROUNDS, VISITS, recordings, voiceKey } from '../src/data/dialogue.js';
 const at = (id, o) => new Talk(id, { hour: 9, pick: (a) => a[0], ...o });
 test('Turkish letters and case do not matter', () => {
   assert.equal(norm('Bir ICE Americano, ŞEKERLİ!'), 'bir ice americano sekerli');
@@ -94,6 +94,18 @@ test('Ceyda understands typed questions', () => {
   ])
     assert.deepEqual(at('ceyda').reply(said).lines, PEOPLE.ceyda.topics.find((q) => q.id === id).say, said);
 });
+test('Ceyda on her rounds: every guest has an answer, and every opening of hers can be answered', () => {
+  for (const [id, q] of EVERYONE) if (id === 'guest') for (const k of ['well', 'drink', 'busy', 'robots']) assert.ok(q[k], `${q.name}: ${k}`);
+  for (const k of ['well', 'drink', 'busy', 'robots']) assert.ok(ROUNDS[k].ask.length && ROUNDS[k].close.length, k);
+  for (const { say } of VISITS) {
+    const t = at('visit', { who: { hello: say } });
+    assert.equal(t.open().lines[0], say);
+    assert.equal(t.options.length, 6);
+  }
+  assert.ok(VISITS.some((q) => !q.drink));
+  // what she can be asked at her counter works at the table too
+  assert.deepEqual(at('visit').reply('espresso nasıl yapılır').lines, at('ceyda').reply('espresso nasıl yapılır').lines);
+});
 test('no two people give the same answer', () => {
   const said = new Map(),
     add = (name, t) => {
@@ -105,7 +117,7 @@ test('no two people give the same answer', () => {
     const own = Object.entries(q).filter(([k]) => !['name', 'voice', 'woman', 'orders'].includes(k));
     for (const [k, t] of own) {
       assert.ok(
-        ['hello', 'lost', 'again', 'pet', 'ash'].includes(k) || PEOPLE[id].topics.some((n) => n.id === k),
+        ['hello', 'lost', 'again', 'pet', 'ash', 'well'].includes(k) || PEOPLE[id].topics.some((n) => n.id === k),
         `${q.name}: nobody can ask for ${k}`,
       );
       for (const line of [t].flat()) add(q.name, line);
@@ -141,4 +153,22 @@ test('the name finds its recording however it was typed', async () => {
   assert.equal(named('{ad}, hazır.', 'melih'), 'Melih, hazır.');
   assert.equal(named('{ad}, hazır.', ''), 'Melih, hazır.');
   assert.equal(named('{ad}, hazır.', 'Neo'), 'Neo, hazır.');
+});
+
+test('with any name everybody still has a voice', async () => {
+  const { named, nameless, tidyName } = await import('../src/data/dialogue.js'),
+    { Voice } = await import('../src/core/voice.js'),
+    v = new Voice({});
+  v.index = JSON.parse(fs.readFileSync(new URL('../assets/voice/index.json', import.meta.url)));
+  assert.equal(nameless('Hoş geldin {ad}! Gel, otur.'), 'Hoş geldin! Gel, otur.');
+  assert.equal(nameless('{ad}, iyi misin?'), 'İyi misin?');
+  assert.equal(nameless('Tamam, {ad} bir yere gitmiyor.'), 'Tamam, bir yere gitmiyor.');
+  assert.equal(nameless('Hoş geldin {ad} evladım.'), 'Hoş geldin evladım.');
+  assert.equal(nameless('Sen bir kişisin, {ad}.'), 'Sen bir kişisin.');
+  assert.equal(named('Buyur abi, nereye?', 'Ece', true), 'Buyur abla, nereye?');
+  assert.equal(tidyName('  ışıl  su<b>'), 'Işıl Sub');
+  const lines = recordings('Ahmet');
+  assert.ok(lines.length > 40);
+  for (const [who, t] of lines) assert.ok(t.includes('Ahmet') && v.file(who, t), t);
+  for (const [who, t] of recordings()) if (who === 'hero') assert.ok(v.file('heroine', t), t);
 });

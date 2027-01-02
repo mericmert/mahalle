@@ -29,7 +29,7 @@ export function bot(log = []) {
     for (const k of ['keydown', 'keyup', 'mousedown', 'mousemove', 'click'])
       addEventListener(k, (e) => e.isTrusted && (e.stopImmediatePropagation(), e.preventDefault()), true);
   }
-  if (g.mode === 'title') [...document.querySelectorAll('.titlebox button')][0].click();
+  if (g.mode === 'title') [...document.querySelectorAll('.titlebox .acts button')][0].click();
   const began = performance.now(),
     step = (t) => {
       if (performance.now() - began > 420000)

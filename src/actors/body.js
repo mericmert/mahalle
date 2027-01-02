@@ -53,7 +53,7 @@ function solid(kind) {
     tee = kind === 'tee' || polo,
     skirt = kind === 'skirt',
     fitted = kind === 'fitted', // a close-fitting top with narrow sleeves
-    slim = skirt ? 0.95 : fitted ? 0.93 : 1,
+    slim = skirt ? 0.95 : fitted ? 0.87 : 1,
     loose = kind === 'loose'; // a wide blouse over straight, wide jeans
   const arm = (x, y, z) => {
     const ax = Math.abs(x),
@@ -76,7 +76,7 @@ function solid(kind) {
             0.03,
           )
         : fitted
-          ? smin(limb(ax, y, z, s, elbow, 0.05, 0.041), limb(ax, y, z, elbow, wrist, 0.041, 0.031), 0.03)
+          ? smin(limb(ax, y, z, s, elbow, 0.041, 0.034), limb(ax, y, z, elbow, wrist, 0.034, 0.029), 0.02)
           : smin(limb(ax, y, z, s, elbow, 0.061, 0.051), limb(ax, y, z, elbow, wrist, 0.05, 0.037), 0.03)) -
         (fitted ? 0.0016 : 0.0035) *
           Math.sin(t * 75) *
@@ -96,7 +96,8 @@ function solid(kind) {
         TORSO.w(y) * slim +
           (y < 1.05 ? 0.006 : 0) +
           (polo ? 0.024 * ss(1.4, 1.16, y) : 0) +
-          (loose && y < 1.2 ? 0.014 * ss(1.2, 1, y) : 0),
+          (loose && y < 1.2 ? 0.014 * ss(1.2, 1, y) : 0) -
+          (fitted ? 0.014 * Math.exp(-(((y - 1.07) / 0.09) ** 2)) : 0),
         TORSO.d(y) * slim +
           0.004 +
           (polo ? 0.044 * Math.exp(-(((y - 1.04) / 0.16) ** 2)) + 0.008 : 0) +
@@ -107,8 +108,9 @@ function solid(kind) {
       0.012,
     );
     if (skirt) d = smin(d, ellipsoid(ax, y, z, 0.072, 1.255, 0.075, 0.07, 0.072, 0.06), 0.05);
-    d = smin(d, limb(ax, y, z, [0.07, 1.435, -0.012], [0.175, 1.405, -0.004], 0.046, 0.055), 0.045);
-    return smin(d, limb(x, y, z, [0, 1.42, -0.014], [0, 1.585, 0.006], polo ? 0.068 : 0.061, polo ? 0.063 : 0.055), 0.03);
+    d = smin(d, limb(ax, y, z, [0.07, 1.435, -0.012], [0.175, 1.405, -0.004], fitted ? 0.031 : 0.046, fitted ? 0.04 : 0.055), 0.045);
+    const [low, high] = polo ? [0.068, 0.063] : fitted ? [0.044, 0.0395] : [0.061, 0.055]; // the neck
+    return smin(d, limb(x, y, z, [0, 1.42, -0.014], [0, 1.585, 0.006], low, high), 0.03);
   };
   const leg = (x, y, z) => {
     const ax = Math.abs(x);
@@ -136,17 +138,17 @@ function solid(kind) {
       return smin(d, p, 0.045);
     }
     let d = smin(
-      limb(ax, y, z, [0.084, 0.87, -0.004], [0.092, 0.48, 0.006], 0.087, loose ? 0.077 : 0.065),
-      limb(ax, y, z, [0.092, 0.48, 0.006], [0.094, 0.11, -0.012], loose ? 0.077 : 0.064, loose ? 0.08 : 0.055),
+      limb(ax, y, z, [0.084, 0.87, -0.004], [0.092, 0.48, 0.006], fitted ? 0.076 : 0.087, loose ? 0.077 : fitted ? 0.053 : 0.065),
+      limb(ax, y, z, [0.092, 0.48, 0.006], [0.094, 0.11, -0.012], loose ? 0.077 : fitted ? 0.052 : 0.064, loose ? 0.08 : fitted ? 0.047 : 0.055),
       0.03,
     );
-    d = smin(d, limb(ax, y, z, [0.093, 0.4, -0.02], [0.094, 0.28, -0.02], 0.055, 0.048), 0.03);
+    d = smin(d, limb(ax, y, z, [0.093, 0.4, -0.02], [0.094, 0.28, -0.02], fitted ? 0.046 : 0.055, fitted ? 0.041 : 0.048), 0.03);
     d +=
       0.0028 * Math.sin(y * 95 + z * 18) * Math.exp(-(((y - 0.16) / 0.08) ** 2)) +
       0.0022 * Math.sin(y * 80 - z * 25) * Math.exp(-(((y - 0.5) / 0.06) ** 2));
     d = smax(d, 0.062 - y, 0.01);
-    let p = smax(oval(x, y, z, 0.161, 0.116, -0.006), Math.max(y - 1.0, 0.8 - y), 0.04);
-    p = smin(p, ellipsoid(ax, y, z, 0.072, 0.875, -0.055, 0.085, 0.09, 0.075), 0.05);
+    let p = smax(oval(x, y, z, fitted ? 0.148 : 0.161, fitted ? 0.105 : 0.116, -0.006), Math.max(y - 1.0, 0.8 - y), 0.04);
+    p = smin(p, ellipsoid(ax, y, z, 0.072, 0.875, fitted ? -0.045 : -0.055, fitted ? 0.076 : 0.085, 0.09, fitted ? 0.066 : 0.075), 0.05);
     return smin(d, p, 0.045);
   };
   return {
@@ -227,7 +229,7 @@ function bodyGeo(kind, fine) {
 }
 
 const col = (c) => ({ value: new THREE.Color(c) });
-function outfit({ skin, top, bottom, apron, kind, denim, eyelet, neck }) {
+function outfit({ skin, top, bottom, apron, kind, denim, eyelet, neck, zip }) {
   const m = new THREE.MeshStandardMaterial({ roughness: 0.85, envMapIntensity: 0.8 }),
     u = {
       cSkin: col(skin),
@@ -243,6 +245,7 @@ function outfit({ skin, top, bottom, apron, kind, denim, eyelet, neck }) {
         ),
       },
       eyelet: { value: eyelet ? 1 : 0 },
+      zip: { value: zip ? 1 : 0 },
       polo: { value: kind === 'polo' ? HEM : 0 },
       tDetail: { value: detailTex() },
     };
@@ -255,7 +258,7 @@ function outfit({ skin, top, bottom, apron, kind, denim, eyelet, neck }) {
       .replace(
         '#include <common>',
         `#include <common>
-      varying vec2 vZ; varying vec3 vR; uniform vec3 cSkin, cTop, cBot, cApron; uniform vec4 kit; uniform float eyelet, polo; uniform sampler2D tDetail; float fold, isSkin;
+      varying vec2 vZ; varying vec3 vR; uniform vec3 cSkin, cTop, cBot, cApron; uniform vec4 kit; uniform float eyelet, polo, zip; uniform sampler2D tDetail; float fold, isSkin;
       vec3 dent(vec3 p, vec3 n, float h, float face){ vec3 X = dFdx(p), Y = dFdy(p), a = cross(Y, n), b = cross(n, X); float d = dot(X, a) * face; vec3 g = clamp(sign(d) * (dFdx(h) * a + dFdy(h) * b) / max(abs(d), 1e-9), -1.2, 1.2); return normalize(n - g); }`,
       )
       .replace(
@@ -264,13 +267,16 @@ function outfit({ skin, top, bottom, apron, kind, denim, eyelet, neck }) {
       bool arm = vZ.x > .5, leg = !arm && vR.y < .858; float q = length(vec2(vR.x / kit.y, (vR.z - .004) / (kit.y * .93))), edge = 1.; isSkin = 0.;
       if (arm && vZ.y > kit.x) isSkin = 1.; if (!arm && !leg && vR.y > 1.40 && q < 1.) isSkin = 1.;
       if (polo > 0.) { if (leg && vR.y < polo + .004) isSkin = 1.; if (!arm && !leg && vR.z > 0. && vR.y > 1.402 && abs(vR.x) < (vR.y - 1.402) * .62) isSkin = 1.; if (!arm && !leg && vR.y > 1.5) isSkin = 1.; }
+      // a zip-up top: open in a V down to ZIP, its hem runs out in two points over high jeans
+      float side = abs(vR.x), hem = vR.z > 0. ? (side < .062 ? mix(.962, .888, side / .062) : mix(.888, .93, smoothstep(.062, .15, side))) : .93; bool low = zip > .5 && !arm && vR.y < hem;
+      if (zip > .5 && !arm && vR.z > 0. && vR.y > ${ZIP} && side < (vR.y - ${ZIP}) * .36) isSkin = 1.;
       vec2 fu = arm ? vec2(vR.z * 3. + vR.x, vZ.y * 2.3) : vec2(vR.x * 1.7 + vR.z * 1.1, vR.y * 1.5); float n1 = texture2D(tDetail, fu * .55 + .1).r, n2 = texture2D(tDetail, fu * vec2(.9, 1.6) + .6).r;
       float bendy = arm ? exp(-pow((vZ.y - .25) / .09, 2.)) : leg ? exp(-pow((vR.y - .47) / .09, 2.)) + exp(-pow((vR.y - .13) / .07, 2.)) + exp(-pow((vR.y - .84) / .07, 2.)) : exp(-pow((vR.y - .95) / .09, 2.)) * .9 + .25;
       fold = (1. - abs(n1 * 2. - 1.)) * (.35 + .65 * bendy) + (1. - abs(n2 * 2. - 1.)) * .35;
-      vec3 cloth = leg ? cBot : cTop; if (kit.z > .5 && vR.z > .02 && abs(vR.x) < .155 && vR.y > .56 && vR.y < 1.27 && !arm) cloth = cApron;
-      float seam = 0.; if (arm) seam = vZ.x > .97 ? smoothstep(.0035, .0, abs(vZ.y - kit.x + .016)) : 0.; else if (leg) { seam = smoothstep(.0028, 0., abs(vR.z + .004)) * step(.1, abs(vR.x)); if (kit.w > .5) seam = max(seam, smoothstep(.0025, 0., abs(vR.y - .80 - abs(vR.x) * .35)) * step(0., vR.z) * step(.06, abs(vR.x))); } else { seam = smoothstep(.0035, 0., abs(vR.y - .876)); seam = max(seam, smoothstep(.05, .0, abs(q - 1.12)) * step(1.38, vR.y) * .8); }
-      float wear = leg ? kit.w * (smoothstep(.3, .9, n1) * .3 * step(0., vR.z) + .04) : 0.; cloth = cloth * (.8 + .3 * fold) * (1. - seam * .4) + wear * vec3(.2, .22, .25); cloth *= .94 + .12 * texture2D(tDetail, vR.xy * 9. + vR.z * 7.).r; if (!arm && !leg && vR.y < .885) cloth *= .8; if (!arm && !leg && vR.y > 1.36 && q < 1.17) cloth *= .9 + .22 * smoothstep(-.2, .6, sin(atan(vR.x, vR.z) * 64.)) * (1. - smoothstep(2.5, 6., length(vViewPosition))); // ribbed neckband
-     
+      vec3 cloth = leg || low ? cBot : cTop; if (kit.z > .5 && vR.z > .02 && abs(vR.x) < .155 && vR.y > .56 && vR.y < 1.27 && !arm) cloth = cApron;
+      float seam = 0.; if (arm) seam = vZ.x > .97 ? smoothstep(.0035, .0, abs(vZ.y - kit.x + .016)) : 0.; else if (leg) { seam = smoothstep(.0028, 0., abs(vR.z + .004)) * step(.1, abs(vR.x)); if (kit.w > .5) seam = max(seam, smoothstep(.0025, 0., abs(vR.y - .80 - abs(vR.x) * .35)) * step(0., vR.z) * step(.06, abs(vR.x))); } else { seam = zip > .5 ? (low ? smoothstep(.014, 0., hem - vR.y) * 1.5 : smoothstep(.0022, 0., abs(vR.y - hem - .008)) * .7) : smoothstep(.0035, 0., abs(vR.y - .876)); seam = max(seam, smoothstep(.05, .0, abs(q - 1.12)) * step(1.38, vR.y) * .8); }
+      float wear = leg || low ? kit.w * (smoothstep(.3, .9, n1) * .3 * step(0., vR.z) + .04) : 0.; cloth = cloth * (.8 + .3 * fold) * (1. - seam * .4) + wear * vec3(.2, .22, .25); cloth *= .94 + .12 * texture2D(tDetail, vR.xy * 9. + vR.z * 7.).r; if (!arm && !leg && vR.y < .885 && zip < .5) cloth *= .8; if (!arm && !leg && vR.y > 1.36 && q < 1.17) cloth *= .9 + .22 * smoothstep(-.2, .6, sin(atan(vR.x, vR.z) * 64.)) * (1. - smoothstep(2.5, 6., length(vViewPosition))); // ribbed neckband
+      if (zip > .5 && !arm && !low && isSkin < .5 && vR.z > 0. && side < .011) cloth = side < .0042 ? mix(vec3(.05), vec3(.42), step(.5, fract(vR.y / .0052 + step(0., vR.x) * .5)) * (1. - smoothstep(2., 5., length(vViewPosition)))) : cloth * (.72 + .28 * smoothstep(.0042, .011, side));
       if (eyelet > .5 && !leg && isSkin < .5) { float reach = (abs(vR.x) - .19) * .961 + (vR.y - 1.392) * .276; vec2 e = arm ? vec2(atan(vR.z, reach) * .06 / .0185, vZ.y / .02) : vec2(atan(vR.x, vR.z) * .15 / .0185, vR.y / .02); e.x += .5 * mod(floor(e.y), 2.); float h = 1. - smoothstep(.75, 1.15, length((fract(e) - .5) / vec2(.31, .2))); float band = arm ? step(.03, vZ.y) * step(vZ.y, .43) : step(.9, vR.y) * step(vR.y, 1.38); cloth = mix(cloth, cSkin * .5, h * band * .85 * (1. - smoothstep(5., 14., length(vViewPosition)))); }
       if (polo > 0. && !arm && !leg && abs(vR.x) < .168 - .05 * smoothstep(1.3, 1.4, vR.y)) {
         // printed bands across the chest: blue dots, white dashes, blue dots, white dashes, one thin line
@@ -587,10 +593,32 @@ function collar(color) {
   return q;
 }
 
+/** Height at which a zip-up top opens, feet at y 0. */
+export const ZIP = 1.285;
+/** Points around the neck laid on a body, `off` metres above it, for a chain or a collar. Chest joint at y 0. */
+export function drape(kind, points, off) {
+  const { trunk } = solid(kind),
+    e = 0.002,
+    g = new THREE.Vector3();
+  return points.map((p) => {
+    const q = new THREE.Vector3(...p);
+    q.y += 0.95;
+    for (let k = 0; k < 14; k++) {
+      const d = trunk(q.x, q.y, q.z);
+      // only sideways: each point keeps its height
+      g.set(trunk(q.x + e, q.y, q.z) - trunk(q.x - e, q.y, q.z), 0, trunk(q.x, q.y, q.z + e) - trunk(q.x, q.y, q.z - e));
+      if (Math.abs(d - off) < 1e-5 || g.lengthSq() < 1e-12) break;
+      q.addScaledVector(g.normalize(), (off - d) * 0.8);
+    }
+    q.y -= 0.95;
+    return q;
+  });
+}
+
 /** Dress a figure: `h` supplies the joints. */
 export function dress(
   h,
-  { skin, top, bottom, shoes, accent, apron, skirt, tee, polo, loose, fitted, eyelet, neck, pack: carries, denim },
+  { skin, top, bottom, shoes, accent, apron, skirt, tee, polo, loose, fitted, eyelet, neck, zip, pack: carries, denim },
 ) {
   const kind = polo ? 'polo' : skirt ? 'skirt' : tee ? 'tee' : loose ? 'loose' : fitted ? 'fitted' : 'long',
     J = {
@@ -609,8 +637,8 @@ export function dress(
   h.R.arm.rotation.z = -A;
   h.root.updateMatrixWorld(true);
   const b = new THREE.SkinnedMesh(
-    bodyGeo(kind, carries || polo),
-    outfit({ skin, top, bottom, apron, kind, denim, eyelet, neck }),
+    bodyGeo(kind, carries || polo || fitted),
+    outfit({ skin, top, bottom, apron, kind, denim, eyelet, neck, zip }),
   );
   b.castShadow = b.receiveShadow = true;
   b.frustumCulled = false;

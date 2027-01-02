@@ -3,7 +3,7 @@ import { treat } from '/src/game/treats.js';
 const g = window.__game;
 export function start(x = 40, z = 82, yaw = 0.75, hour = 11) {
   document.querySelector('#view').requestPointerLock = () => {};
-  if (g.mode === 'title') document.querySelector('.titlebox button').click();
+  if (g.mode === 'title') document.querySelector('.titlebox .acts button').click();
   g.state.hour = hour;
   g.player.teleport(x, z, yaw);
   g.step(0.5, 1 / 60);

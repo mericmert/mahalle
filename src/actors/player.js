@@ -1,6 +1,5 @@
 import * as THREE from 'three';
-import { Humanoid } from './humanoid.js';
-import { heroHead, SKIN } from './heroHead.js';
+import { heroLook } from './heroLook.js';
 import { scooterGeo } from '../world/props.js';
 import { clamp, damp, dampAngle } from '../core/mathx.js';
 import { WORLD_RADIUS } from '../data/places.js';
@@ -12,9 +11,11 @@ export const SNEAK = 1.75,
 const GRAV = 19,
   JUMP = 6.2;
 
+const lookId = (q) => `${!!q?.woman}|${!!q?.blonde}`;
+
 /** Movement on foot and on the e-scooter. Knows nothing about quests or UI. */
 export class Player {
-  constructor(world) {
+  constructor(world, hero) {
     this.world = world;
     this.pos = new THREE.Vector3();
     this.yaw = 0;
@@ -34,17 +35,8 @@ export class Player {
     this.chair = null;
     this.inside = false; // in the mall: another `world`, far outside the map
     this.typing = null; // running speed, from movement habits
-    this.h = new Humanoid({
-      head: heroHead(),
-      tee: true,
-      skin: SKIN,
-      deck: true,
-      pack: true,
-      top: 0x1b1c1f,
-      bottom: 0x353b48,
-      shoes: 0xe9ecee,
-      accent: 0xe8973a,
-    });
+    this.h = heroLook(hero);
+    this.looks = new Map([[lookId(hero), this.h]]);
     this.root = new THREE.Group();
     this.root.add(this.h.root);
     this.scooter = new THREE.Mesh(scooterGeo(), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.5 }));
@@ -57,6 +49,26 @@ export class Player {
     this.bag.position.set(0, -0.36, 0.05);
     this.bag.visible = false;
     this.h.L.fore.add(this.bag);
+  }
+  /** Change into another of the four characters; what the old one carried goes along. */
+  become(hero) {
+    const id = lookId(hero),
+      old = this.h;
+    if (!this.looks.has(id)) this.looks.set(id, heroLook(hero));
+    const h = this.looks.get(id);
+    if (h === old) return h;
+    for (const k of ['L', 'R']) {
+      const { item } = old[k];
+      old.take(k, null);
+      h.take(k, item);
+    }
+    (this.bag.parent === old.hips ? h.hips : h.L.fore).add(this.bag);
+    h.root.position.copy(old.root.position);
+    h.root.rotation.copy(old.root.rotation);
+    if (h.pack && old.pack) h.pack.visible = old.pack.visible;
+    this.root.remove(old.root);
+    this.root.add(h.root);
+    return (this.h = h);
   }
   /** The errand bag hangs at the hip while the left hand is full. */
   stow(on) {

@@ -16,8 +16,9 @@ import { Devices } from './devices.js';
 import { Home } from './home.js';
 import { Mall } from './mall.js';
 import { market } from './market.js';
-import { LINES, KODA_LINES, named } from '../data/dialogue.js';
+import { CEYDA, LINES, KODA_LINES, named } from '../data/dialogue.js';
 import { wrapAngle, clamp } from '../core/mathx.js';
+import { indoors } from '../world/cafeMap.js';
 
 /**
  * Turns places and robots into things to do: prompts, hacks, rewards and story progress.
@@ -32,6 +33,7 @@ export class Director {
     this.s = this.state;
     this.p = this.player;
     this.activity = null;
+    this.calm = { x: 0, z: 0, t: 0 }; // how long the player has been in one place
     this.near = null;
     this.target_ = null;
     this.scanCool = 0;
@@ -41,6 +43,8 @@ export class Director {
     this.hands = new Hands(this);
     this.desk = new Desk(this, this.scene);
     this.crew.guest = () => this.finished();
+    this.ceyda.guest = () => this.idle();
+    this.ceyda.handle = () => this.s.handle;
     this.ops = new Ops(this);
     this.trials = new Trials(this);
     this.devices = new Devices(this);
@@ -135,7 +139,10 @@ export class Director {
     this.devices.update(dt, playing);
     this.home.update(dt);
     this.mall.update(dt);
-    const s = this.s;
+    const s = this.s,
+      c = this.calm;
+    if (Math.hypot(this.p.pos.x - c.x, this.p.pos.z - c.z) > 1.2) Object.assign(c, { x: this.p.pos.x, z: this.p.pos.z, t: 0 });
+    c.t += dt;
     this.scanCool = Math.max(0, this.scanCool - dt);
     this.grace = Math.max(0, this.grace - dt);
     if (this.p.mode !== 'sit') this.trace((this.robots.chasers ? 5 : this.robots.meter > 0.3 ? 1 : -0.7) * dt);
@@ -159,6 +166,7 @@ export class Director {
       this.near = this.desk.update(axis.walk);
       const w = this.near && this.crew.asking;
       if (w) this.near = { text: () => 'Cevap ver', act: () => this.answer(w) };
+      else if (this.near && this.ceyda.asking) this.near = { text: () => `${CEYDA}: cevap ver`, act: () => this.talkToCeyda() };
       return void (this.near ? this.ui.prompt('E', this.near.text()) : this.ui.prompt());
     }
     const p = this.p.pos;
@@ -173,10 +181,12 @@ export class Director {
       for (const q of this.spots) {
         if (q.on && !q.on()) continue;
         const d = Math.hypot(q.x - p.x, q.z - p.z);
-        if (d < q.r && (!best || d / q.r < best.k)) best = { q, k: d / q.r };
+        const k = q.ceyda && this.ceyda.asking ? -1 : d / q.r;
+        if (d < q.r && (!best || k < best.k)) best = { q, k };
       }
     this.near = best?.q ?? null;
-    const seat = !this.p.aboard && !this.crouch && !this.cafe.mine && this.desk.find(p);
+    const asked = this.ceyda.asking && best?.q.ceyda, // her question goes before a free chair
+      seat = !asked && !this.p.aboard && !this.crouch && !this.cafe.mine && this.desk.find(p);
     if (seat && (!best || seat.d < Math.hypot(best.q.x - p.x, best.q.z - p.z)))
       this.near = { text: () => 'Otur', act: () => this.desk.sit(seat.c) };
     if (this.p.driving && Math.abs(this.car.v) < 1.2 && this.chat.pump())
@@ -284,6 +294,32 @@ export class Director {
     });
   }
 
+  /** Whether Ceyda may come over: the player sits or stands in the café for a while with nothing on. */
+  idle() {
+    const { pos } = this.p,
+      free = !this.activity && (!this.ui.kind || this.ui.kind === 'game') && !this.indoors && !this.p.aboard && !this.cafe.mine;
+    if (!free || this.calm.t < 6 || this.crew.asking || this.robots.chasers || !indoors(pos.x, pos.z)) return null;
+    return { x: pos.x, z: pos.z, drink: !!this.s.hands.R };
+  }
+  /** At her counter, on her rounds, or in answer to what she asked you. */
+  talkToCeyda() {
+    const q = this.ceyda,
+      { ask } = q;
+    if (ask) ask.open = true;
+    this.chat.open(ask ? 'visit' : 'ceyda', {
+      voice: 'ceyda',
+      h: q.h,
+      at: q,
+      who: ask && { hello: ask.line },
+      asked: !!ask,
+      tick: () => (q.hold = 0.5),
+      end: () => {
+        if (ask) ask.done = true;
+        this.desk.armed = false;
+      },
+    });
+  }
+
   // ---- The queue at the till ---------------------------------------------
   queueText() {
     const c = this.cafe,
@@ -379,7 +415,7 @@ export class Director {
     s.care[q.name] = s.day;
     if (first) this.give({ mood: 7 });
     const lines = q.lap ? KODA_LINES : owner.who.pet,
-      text = named(lines[(this.dogTalk = (this.dogTalk ?? -1) + 1) % lines.length], s.handle);
+      text = named(lines[(this.dogTalk = (this.dogTalk ?? -1) + 1) % lines.length], s.handle, s.hero.woman);
     this.say(owner.name ?? owner.who.name, text, 4);
     this.voice.say([[owner.voice ?? owner.who.voice, text]]);
     this.save();
