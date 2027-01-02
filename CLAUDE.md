@@ -37,7 +37,7 @@ Bots run in the browser on `/?debug`, for example `(await import('/tests/people.
 | `people.js`, `drive.js`, `desk.js` | talks, queue, whole menu, `dogs()`, `friends()`; car, petrol, car park, drift; every chair, laptop, coding |
 | `car.js` | `cars()`: every camera in both cars, feet, hands on the wheel at speed, mirrors, pages of the screen; `valet()`: calling either car at the booth; `radio()`: each station's live stream, needs the internet |
 | `garage.js` | `garage(runs, seed)`: reckless driving and walking in the car park; every number but `runs` must be 0 |
-| `crew.js` | `ceyda()`: every topic; `host(minutes)`: her rounds, and that she comes to you; `staff()`: a talk with all five, cups on desks; `crew(minutes)`: cups, ashtrays, the question at your table, nobody in the furniture |
+| `crew.js` | `ceyda()`: every topic; `host(minutes)`: her rounds, and that she comes to you; `staff()`: a talk with all five, cups on desks; `warm()`: the heaters on the terrace, twice; `crew(minutes)`: cups, ashtrays, the question at your table, nobody in the furniture |
 | `phone.js` | `phone()`: out while hacking, back in the pocket, and both hands as they were |
 | `operation.js` | `operation()`, `sites()`, `devices()`, `simit()`, `lap()`, `drift()`, `flat()`, `indoorsFuzz()` (random keys at home); `solve.js` plays any hacking screen |
 | `traffic.js` | `lights()`: who crosses on which colour; `taxis()`: people get in and out; `park()` lines up the service vehicles |
@@ -87,6 +87,7 @@ On `/?debug`, `window.__game` has every part of the running game. `__game.step(s
 | Ceyda, who runs the café | `src/actors/ceydaLook.js` (looks; cheekbones, jaw and make-up are `glam` in `heroHead.js`, her slim body is `fitted` and the zip-up top `zip` in `body.js`, used by nobody else; `fitted` and part of `glam` also by the female player), `ceyda.js` (rounds of the tables, goodbyes, coming to you), place `HOST` in `cafeMap.js`; lines `PEOPLE.ceyda`, `PEOPLE.visit`, `ROUNDS`, `VISITS` in `dialogue.js`, each guest's answer `well` in `people.js`; `idle()` and `talkToCeyda()` in `director.js`. A real person too: same rule |
 | Melda and Evrim behind the counter | orders: `PEOPLE.barista`, `QUIPS`, `YES`, `ENJOY` in `dialogue.js`; chats: `PEOPLE.bar` with `MELDA` and `EVRIM` in `people.js`. The owner wants variety and jokes: `fresh()` in `talk.js` never repeats a line before all were heard |
 | Workers who clear tables | `src/actors/crew.js` (each job is a generator), `CREW` in `people.js`, their question to you: `finished()` and `answer()` in `director.js` |
+| Heaters over the terrace | `src/world/heaters.js` (models, glow, stick), places `HEATERS` in `cafeMap.js`; the scene with cold guests, the remote that never works and Ebru's stick: `src/actors/warmth.js`, lines `HEATING` in `dialogue.js`. They switch themselves off after ten minutes |
 | Empty cups and ashtrays | `src/world/service.js`; a chair's empty cup is `chair.cup` |
 | Café guests: queue, seats, smoking | `src/actors/guests.js`, `src/actors/smoke.js` (puffs); the cigarette is a held item in `src/actors/treats.js`, for guests only |
 | Mall, blocks, car park, courts | `src/world/mall.js`, `residence.js`, `garage.js`, `tennis.js`; shop signs in `signs.js` |

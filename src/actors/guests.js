@@ -370,6 +370,7 @@ export class Cafe {
   }
   away(g) {
     g.state = 'leave';
+    g.cold = false;
     // Cups stay on the table for the workers (crew.js); paper cups and food go along
     if (g.seat && g.side === 'R' && g.order?.model !== 'paper') {
       this.drop(g);
@@ -407,12 +408,12 @@ export class Cafe {
       this.line.join(g);
     });
   }
-  /** Speech nearby: heard at the right loudness, never over a story line. toYou: shown even when there is no sound. */
-  speak(who, text, at, name, player, secs = 2.6, toYou = false) {
+  /** Speech nearby: heard at the right loudness, never over a story line. toYou: shown even when there is no sound. reach: how far away it is shown. */
+  speak(who, text, at, name, player, secs = 2.6, toYou = false, reach = 6) {
     const d = Math.hypot(at.x - player.x, at.z - player.z);
     if (d > 12 || this.quiet) return;
     const heard = this.voice?.aside(who, text, Math.max(0.1, Math.min(1, 1.25 - d / 11)));
-    if ((heard || toYou) && d < 6) this.ui?.say(name, text, secs);
+    if ((heard || toYou) && d < reach) this.ui?.say(name, text, secs);
   }
 
   // ---- The player in the queue --------------------------------------------
@@ -673,6 +674,14 @@ export class Cafe {
     g.look = damp(g.look ?? 0, clamp(to, -1.05, 1.05), 5, dt);
     if (Math.abs(g.look) > 0.01) g.h.head.rotation.y += g.look;
     if (g.cup) g.h.type(g.laptop.root);
+    if (g.cold && g.state === 'sit') {
+      // shivering, in bouts (warmth.js)
+      const t = g.h.clock,
+        k = Math.max(0, Math.sin(t * 1.3) + 0.35);
+      g.h.chest.rotation.x += 0.13;
+      g.h.chest.rotation.z += Math.sin(t * 52) * 0.014 * k;
+      g.h.head.rotation.y += Math.sin(t * 47) * 0.02 * k;
+    }
   }
   closest(x, z, reach) {
     let top = null,

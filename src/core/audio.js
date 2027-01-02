@@ -260,6 +260,13 @@ export class Audio {
     this.tone(2350, 2330, 0.35, 0.06, 'triangle');
     this.tone(3710, 3690, 0.25, 0.04, 'sine', 0.01);
   }
+  /** A switch that clacks, a tube that catches, and a low hum. */
+  heater() {
+    this.hiss(1900, 0.05, 0.6);
+    this.tone(240, 170, 0.06, 0.12, 'square');
+    for (const t of [0.12, 0.27, 0.46]) setTimeout(() => this.hiss(3200, 0.07, 0.16), t * 1000);
+    this.tone(100, 101, 1.8, 0.035, 'sawtooth', 0.3);
+  }
   click() {
     this.tone(620, 500, 0.06, 0.06);
   }

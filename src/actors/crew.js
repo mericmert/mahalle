@@ -264,6 +264,8 @@ export class Crew {
 
   /** The next thing to do, or nothing. */
   next(w) {
+    if (w.i === 2 && this.warmth.due) return this.warmth.job(w, this); // the cold terrace is Ebru's (warmth.js)
+    if (w.i === 2 && this.warmth.called) return null;
     const g = this.guest();
     if (g && !this.asked.has(g.tag) && this.still > 5 && !this.list.some((q) => q !== w && !q.job && this.nearer(q, w, g.c)))
       return this.offer(w, g);
@@ -303,7 +305,7 @@ export class Crew {
         if (w.job.next(dt).done) this.finish(w);
       } else if ((w.t -= dt) < 0) {
         w.job = this.next(w);
-        w.job ? w.job.next(dt) : (w.t = 3 + this.r() * 4);
+        w.job ? w.job.next(dt) : (w.t = this.warmth.called ? 0.5 : 3 + this.r() * 4);
       }
       this.draw(w, dt);
     }
@@ -328,13 +330,13 @@ export class Crew {
     h.head.rotation.x += w.lean * 0.2;
     if (w.left) h.touch('L', a.copy(w.left));
     if (w.right) h.touch('R', a.copy(w.right));
-    w.hang.visible = !w.flat.visible;
+    w.hang.visible = !w.flat.visible && !h.R.item;
   }
   closest(x, z, reach) {
     let best = null;
     for (const w of this.list) {
       const d = Math.hypot(w.x - x, w.z - z);
-      if (d < reach && !w.ask) [best, reach] = [w, d];
+      if (d < reach && !w.ask && !w.busy) [best, reach] = [w, d];
     }
     return best;
   }

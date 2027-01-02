@@ -199,6 +199,13 @@ export const CHAIRS = Object.entries(TABLES).flatMap(([kind, list]) =>
     }),
   ),
 );
+/** Infrared heaters under the terrace roof, over the aisle between the tables: [x, z of the middle, the end with the button]. */
+export const HEATERS = [
+  [-16.9, 2.65, 1],
+  [-13.2, 2.65, 1],
+  [-4.9, 2.65, 1],
+  [-1.75, 2.65, -1],
+];
 /** Where a laptop stands in front of a seat. */
 export const deskAt = (c, ahead = 0.47, right = 0) => ({
   x: c.x + Math.sin(c.yaw) * ahead - Math.cos(c.yaw) * right,

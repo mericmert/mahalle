@@ -78,7 +78,7 @@ export function buildSpots(d) {
       r: 1.7,
       staff: true,
       text: () => `${['Ahmet’le', 'Tuğba’yla', 'Ebru’yla'][i]} konuş`,
-      on: () => !w.ask && d.faces(w),
+      on: () => !w.ask && !w.busy && d.faces(w),
       act: () => d.chat.passer(w, 'crew'),
     })),
     {

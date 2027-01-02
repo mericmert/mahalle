@@ -22,8 +22,9 @@ import { crown } from './plants.js';
  * The glazed front part of Kaffee Schütz where people smoke: you walk through it to reach the inner door and the till.
  * From visitor photos: pergola roof with rows of short LED bars, wood-look floor, slatted pillars (posters and tin signs on
  * the left one, lit emblem and plaques beside the door), frameless inner windows over a timber bench, blue band with the red
- * sprinkler pipe, infrared heaters, fans, black mesh chairs with wooden arms, round oak and terrazzo tables with ashtrays,
+ * sprinkler pipe, fans, black mesh chairs with wooden arms, round oak and terrazzo tables with ashtrays,
  * black door with "WILLKOMMEN / ÇEKİNİZ" and "SELF SERVİS", bin, plants in white pots, autumn mural on the right-hand wall.
+ * The heaters under the roof and the stick beside the bin are in heaters.js, because they change.
  * DEPTH is from the satellite picture (about 7 m with the roof edge). ESTIMATED: widths, number and places of tables.
  * The street side (glass, planters, sign) is the `front` of schutz.js.
  */
@@ -50,7 +51,6 @@ export function buildTerrace(world, { M, k, table, palm, globe }) {
   const T = {
     floor: std(Art.planks(5, [186, 158, 126]), { roughness: 0.5 }),
     led: glow(0xfff4e0, 1.1, 2.6),
-    heat: glow(0xff6a55, 0.5, 1.2),
     mural: std(Art.berlin()),
     posters: std(Art.pillarPosters()),
     tin: std(Art.tinSigns()),
@@ -126,15 +126,6 @@ export function buildTerrace(world, { M, k, table, palm, globe }) {
   k.c(box(0.3, TOP, 0.34), OAK, [-0.15, TOP / 2, 0.02]);
   solid(-0.15, 0, 0.34, 0.34, 4);
   plane(T.better, 0.9, 1.5, WINDOWS[0][1] - 0.62, 1.75, 0.03);
-  for (const [x, w] of [
-    [-16, 1.5],
-    [-12.3, 1.5],
-    [-2.7, 1.5],
-  ]) {
-    k.c(soft(w, 0.16, 0.2, 0.03), 0x1b1c1e, [x, 2.98, 0.36], [0.5, 0, 0]);
-    k.add(T.heat, box(w - 0.2, 0.015, 0.09), [x, 2.9, 0.41], [0.5, 0, 0]);
-    for (const s of [-0.5, 0.5]) k.c(box(0.04, 0.04, 0.3), BLACK, [x + s, 3.06, 0.24]);
-  }
 
   // Left pillar: posters, tin signs. Right pillar: lit emblem, lamp, four plaques; hose cabinet and extinguisher inside.
   plane(T.posters, 0.98, 1.5, P1[0] + 0.58, 1.72, 0.435);

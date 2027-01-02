@@ -1275,6 +1275,61 @@ export const ROUNDS = {
   ],
   later: ['Sen keyfine bak, sonra konuşuruz.', 'Rahatını bozmayayım, ben buralardayım.'],
 };
+/**
+ * Cold on the café terrace (src/actors/warmth.js). cold, tip, warm: what guests say, by voice, before, while the remote control
+ * fails and when the heaters glow. Not w1, which is Ebru's own. ebru: her lines in the order of the scene.
+ */
+export const HEATING = {
+  cold: {
+    m1: ['Üşüdüm ya, ısıtıcılar niye kapalı?', 'Kahve sıcak ama ben üşüdüm.'],
+    m2: ['Üşüdüm evladım, şu ısıtıcıyı açıverin.', 'Dizlerim üşüdü, bana bir sıcaklık lazım.'],
+    m3: ['Dondum burada, kaşığı tutamıyorum!', 'Üşüdüm. Kahveyi içmiyorum, elimi ısıtıyorum.'],
+    m4: ['Çok üşüdüm, burnum kızardı mı?', 'Montu evde bırakmayacaktım, buz gibi oldum.'],
+    m5: ['Açık konuşayım, üşüdüm.', 'Isıtıcıları açsak mı? Ellerim üşüdü.'],
+    m6: ['Hava birden serinledi, üşüdüm.', 'Terası severim ama bugün soğuk içime işledi.'],
+    w2: ['Ay çok üşüdüm, dişlerim takırdıyor!', 'Üşüdüm ama içeri de geçmek istemiyorum.'],
+    w3: ['Pardon, ısıtıcıları açabilir miyiz? Üşüdüm.', 'Şalımı almalıydım, epey üşüdüm.'],
+    w4: ['Burası esiyor, üşüdüm.', 'Ellerim buz gibi oldu, ısıtıcı yok mu?'],
+    w5: ['Üşüdüm yavrum, sırtım tutulacak.', 'Bir battaniye olsa ne güzel olurdu, üşüdüm.'],
+    w6: ['Üşüdüm ben, kahveme sarılıyorum.', 'Parmaklarım dondu, telefona basamıyorum.'],
+  },
+  tip: {
+    m1: 'Doğru ısıtıcıya mı tutuyorsunuz?',
+    m2: 'Üstüne bir vur kızım, bizim televizyon öyle açılırdı.',
+    m3: 'Kumandaya bir de üfleyin, belki çalışır.',
+    m4: 'Pili ters takmış olmayın?',
+    m5: 'Kumandalar bozulmak için hep en soğuk günü bekler.',
+    m6: 'Acele etmeyin, belki düşünüyordur.',
+    w2: 'Belki küsmüştür, güzel konuşun!',
+    w3: 'Bizim klima da böyle, canı isteyince çalışıyor.',
+    w4: 'Kızım fişe baktın mı, fişe?',
+    w5: 'Ben gidip sıcak su torbamı getireyim bari.',
+    w6: 'Benim telefonum da burada hiç çekmiyor.',
+  },
+  warm: {
+    m1: 'Oh be, şimdi oldu. Isındım.',
+    m2: 'Hah, kemiklerim bayram etti. Sağ ol kızım.',
+    m3: 'Sopaya bak, kumandadan akıllı çıktı!',
+    m4: 'Vay, sopayla açtı! Çok iyiydi.',
+    m5: 'İşte şimdi keyfim yerine geldi. Elinize sağlık.',
+    m6: 'Sıcacık oldu, teşekkür ederim.',
+    w2: 'Yaşasın, ısındım! Alkışlar sopaya gelsin.',
+    w3: 'Çok teşekkürler, tam zamanında yetiştiniz.',
+    w4: 'Ellerin dert görmesin kızım, ısındık.',
+    w5: 'Oh, soba başı gibi oldu yavrum.',
+    w6: 'Isındım! O sopadan eve de istiyorum.',
+  },
+  ebru: {
+    go: ['Üşüyen misafirim varmış, duydum! Kumandayı çıkarıyorum.', 'Hemen ısıtıyoruz terası. Kumanda cebimde, bir saniye.'],
+    dead: ['Basıyorum, tık yok. Hadi ama!', 'Açıl bakalım. Açılmıyor.'],
+    again: ['Salladım, rica ettim, yine çalışmıyor.', 'Pilini dün değiştirdim, bu resmen inat.'],
+    plan: ['Bu iş kumandayla olmayacak. Sopayı getiriyorum!', 'Eski usule dönüyoruz. Bekleyin, sopayı alıp geliyorum.'],
+    poke: ['Düğmesi yan tarafta. Şöyle bir dürtelim.', 'Kıpırdama, düğmene basacağım.'],
+    one: ['İşte bu! Sopa bir, kumanda sıfır.', 'Yandı! Teknoloji dediğin bir sopaya bakar.'],
+    miss: ['Kaçırdım. Düğme küçük, sopa uzun.', 'Iska! Bir daha.'],
+    done: ['Dördü de yandı. Üşüyen kalmasın!', 'Dört ısıtıcı, bir sopa. Kumanda emekli oldu.'],
+  },
+};
 /** What Ceyda says when she comes to you; drink: only while you have one in your hand. Your answers: PEOPLE.visit. */
 export const VISITS = [
   { say: 'Nasılsın {ad}, keyfin yerinde mi?' },
@@ -1390,6 +1445,8 @@ export function recordings(name) {
   for (const t of KODA_LINES) add('aleyna', t);
   for (const q of Object.values(ROUNDS)) for (const t of Array.isArray(q) ? q : [...q.ask, ...q.close]) add('ceyda', t);
   for (const q of VISITS) add('ceyda', q.say);
+  for (const k of ['cold', 'tip', 'warm']) for (const [who, t] of Object.entries(HEATING[k])) for (const line of [t].flat()) add(who, line);
+  for (const t of Object.values(HEATING.ebru).flat()) add('w1', t);
   for (const [id, p] of Object.entries(PEOPLE)) {
     for (const q of members(id)) {
       for (const t of q.hello ? [] : [...p.hello.flat(), ...(p.helloFoot ?? [])]) add(q.voice, t);

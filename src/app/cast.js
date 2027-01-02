@@ -6,7 +6,9 @@ import { Cafe } from '../actors/guests.js';
 import { Friends } from '../actors/friends.js';
 import { Ceyda } from '../actors/ceyda.js';
 import { Crew } from '../actors/crew.js';
+import { Warmth } from '../actors/warmth.js';
 import { Service } from '../world/service.js';
+import { Heaters } from '../world/heaters.js';
 import { GUARDS, GUESTS, introduce } from '../data/people.js';
 import { dampAngle } from '../core/mathx.js';
 
@@ -78,6 +80,8 @@ export class Cast {
       .filter((c) => !c.by && !c.work)
       .forEach((c, i) => i % 6 === 1 && this.service.put(c, ['mug', 'ice', 'tea'][i % 3]));
     this.crew = new Crew(scene, world, this.cafe, this.service);
+    /** The heaters over the terrace: guests are cold, and Ebru sees to it. */
+    this.warmth = this.crew.warmth = new Warmth(this.cafe, new Heaters(scene));
     this.ceyda.join(this.cafe, this.crew, this.regulars);
     this.friends = new Friends(scene, world);
     Object.assign(this.cafe, { barista: this.barista, voice, ui, service: this.service });
@@ -113,6 +117,7 @@ export class Cast {
       for (const q of this.regulars) q.h.animate(dt, 0, 'sit');
     this.friends.update(dt, player.pos, this.cafe);
     this.ceyda.update(dt, player.pos);
+    this.warmth.update(dt, player.pos);
     this.crew.update(dt, player.pos);
   }
 }

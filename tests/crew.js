@@ -98,6 +98,72 @@ export async function staff() {
   }
   return log;
 }
+/** Cold on the terrace: complaints, the remote control, the stick at all four buttons, warm guests, and everything back in its place. */
+export async function warm() {
+  const { g, d, log, check } = setup(),
+    { toWorld } = await import('/src/world/cafeMap.js'),
+    { HEATING } = await import('/src/data/dialogue.js'),
+    { warmth } = d.crew,
+    { units, stick } = warmth.heaters,
+    ebru = d.crew.list[2],
+    { cafe } = d,
+    said = [],
+    bad = [],
+    speak = cafe.speak,
+    lines = (k) => Object.values(HEATING[k] ?? HEATING.ebru[k]).flat(),
+    heard = (k) => said.some((t) => lines(k).includes(t)),
+    tip = stick.position.clone();
+  cafe.speak = function (who, text, ...more) {
+    said.push(text);
+    return speak.call(this, who, text, ...more);
+  };
+  g.voice.stop(); // a line that is still playing takes real seconds
+  let was = { x: ebru.x, z: ebru.z },
+    secs = 0;
+  const run = async (s, until = () => false) => {
+    for (let t = 0; t < s; t += 0.05) {
+      const before = units.filter((u) => u.on).length;
+      g.step(0.05, 0.05, false);
+      secs += 0.05;
+      if (d.world.blocked(ebru.x, ebru.z, 0.12, 0.4)) bad.push(['in the furniture', +ebru.x.toFixed(2), +ebru.z.toFixed(2)]);
+      if (Math.hypot(ebru.x - was.x, ebru.z - was.z) > 0.2) bad.push(['jumped']);
+      was = { x: ebru.x, z: ebru.z };
+      const u = units.find((q) => q.on && q.t < 0.06);
+      if (u && units.filter((q) => q.on).length > before) {
+        // the tip of the stick is at the button the moment it goes on
+        const rod = warmth.stick.group.children[0];
+        rod.localToWorld(tip.set(0, 0.75, 0));
+        const gap = Math.hypot(tip.x - u.x, tip.y - u.y, tip.z - u.z);
+        if (gap > 0.06) bad.push(['stick beside the button', u.i, +gap.toFixed(3)]);
+      }
+      if (until()) return true;
+      if (Math.round(t * 20) % 200 === 0) await tick(0);
+    }
+    return false;
+  };
+  try {
+    for (const round of [1, 2]) {
+      said.length = 0;
+      g.player.teleport(...toWorld(-9.6, 3), 0);
+      check(`${round}: off at first`, units.every((u) => !u.on));
+      check(`${round}: somebody is cold`, await run(40, () => heard('cold')));
+      check(`${round}: remote`, await run(60, () => ebru.h.R.item === warmth.remote));
+      check(`${round}: it does nothing`, await run(60, () => heard('plan')) && units.every((u) => !u.on) && heard('dead'));
+      check(`${round}: stick fetched`, (await run(40, () => ebru.h.R.item === warmth.stick)) && !stick.visible);
+      check(`${round}: all four glow`, await run(90, () => warmth.heaters.lit), units.map((u) => u.on).join());
+      check(`${round}: a guest is warm`, await run(30, () => heard('warm')));
+      check(`${round}: stick back, hands free`, (await run(40, () => !warmth.running)) && stick.visible && !ebru.h.R.item && !ebru.busy);
+      check(`${round}: nobody shivers`, cafe.list.every((q) => !q.cold));
+      log.push(['seconds so far', Math.round(secs)]);
+      g.player.teleport(...toWorld(-14, -4), 0);
+      if (round === 1) check('they go off again', await run(700, () => units.every((u) => !u.on)));
+    }
+    check('no slips', !bad.length, JSON.stringify(bad.slice(0, 8)) + bad.length);
+  } finally {
+    cafe.speak = speak;
+  }
+  return log;
+}
 /** Ceyda on her rounds for some minutes: whom she talks to, and whether she comes to the player, seated and standing. */
 export async function host(minutes = 8) {
   const { g, d, log, check } = setup(),
